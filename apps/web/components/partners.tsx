@@ -55,10 +55,10 @@ export function Partners() {
       sectionId="aliados"
       stylePath="partners.style"
       style={partners.style}
-      className="relative py-20 md:py-28"
+      className="relative py-12 md:py-16"
     >
       <div className="mx-auto max-w-6xl px-4">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
+        <div className="mx-auto mb-8 max-w-2xl text-center md:mb-10">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">
             <EditableText path="partners.eyebrow" value={partners.eyebrow} />
           </p>

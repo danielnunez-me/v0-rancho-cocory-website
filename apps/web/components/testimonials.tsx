@@ -93,10 +93,10 @@ export function Testimonials() {
       sectionId="testimonios"
       stylePath="testimonials.style"
       style={testimonials.style}
-      className="pt-0 pb-20 md:pb-28 px-4"
+      className="px-4 pb-12 pt-0 md:pb-16"
     >
       <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-14">
+        <div className="mb-8 text-center md:mb-10">
           <p className="text-sm font-bold uppercase tracking-widest text-primary mb-2">
             <EditableText
               path="testimonials.eyebrow"

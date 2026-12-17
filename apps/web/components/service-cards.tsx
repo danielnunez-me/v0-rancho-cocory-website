@@ -142,7 +142,7 @@ function ServiceCard({
   return (
     <>
       <Card
-        className={`group overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-card cursor-pointer ${
+        className={`group flex h-full flex-col gap-0 overflow-hidden border-0 py-0 shadow-lg transition-all duration-300 hover:shadow-xl bg-card cursor-pointer ${
           !isActiveRecord(service) ? "opacity-55 ring-2 ring-amber-300/60" : ""
         }`}
         onClick={() => setDetailOpen(true)}
@@ -156,7 +156,7 @@ function ServiceCard({
         }}
         aria-label={`Ver detalles de ${service.title}`}
       >
-        <div className="relative h-56 overflow-hidden">
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
           <ItemControls
             itemLabel={service.title}
             onEdit={() => setEditOpen(true)}
@@ -168,6 +168,7 @@ function ServiceCard({
             src={service.image}
             alt={service.title}
             fill
+            sizes="(max-width: 640px) 100vw, 280px"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
           />
@@ -175,20 +176,21 @@ function ServiceCard({
             {service.priceLabel}
           </div>
         </div>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg font-bold text-foreground">
+        <CardHeader className="gap-1.5 px-4 pt-4 pb-2">
+          <CardTitle className="line-clamp-2 min-h-[2.5rem] text-lg font-bold leading-snug text-foreground">
             {service.title}
           </CardTitle>
-          <CardDescription className="text-sm">
-            {service.priceLabel} {service.priceDetail}
+          <CardDescription className="line-clamp-1 text-sm">
+            {service.priceLabel}
+            {service.priceDetail ? ` ${service.priceDetail}` : ""}
           </CardDescription>
         </CardHeader>
-        <CardContent className="pb-2">
-          <p className="text-sm text-muted-foreground leading-relaxed">
+        <CardContent className="flex-1 px-4 pb-3">
+          <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
             {service.description}
           </p>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="mt-auto px-4 pb-4 pt-0">
           <Button
             className="w-full rounded-full font-bold"
             onClick={(e) => {
@@ -361,10 +363,10 @@ export function ServiceCards() {
       sectionId="actividades"
       stylePath="services.style"
       style={services.style}
-      className="py-20 md:py-28 px-4"
+      className="px-4 py-12 md:py-16"
     >
       <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-14">
+        <div className="mb-8 text-center md:mb-10">
           <p className="text-sm font-bold uppercase tracking-widest text-primary mb-2">
             <EditableText path="services.eyebrow" value={services.eyebrow} />
           </p>
@@ -384,11 +386,11 @@ export function ServiceCards() {
           />
         </div>
 
-        <div className="grid gap-6 justify-center [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))] max-w-5xl mx-auto">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 sm:justify-items-stretch">
           {visibleItems.map((service) => {
             const index = services.items.findIndex((item) => item.id === service.id)
             return (
-              <div key={service.id} className="w-full max-w-xs mx-auto">
+              <div key={service.id} className="mx-auto h-full w-full max-w-sm sm:mx-0 sm:max-w-none">
                 <ServiceCard
                   service={service}
                   index={index}

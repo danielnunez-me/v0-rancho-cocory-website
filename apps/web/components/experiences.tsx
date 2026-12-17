@@ -130,10 +130,10 @@ export function Experiences() {
       sectionId="experiencias"
       stylePath="experiences.style"
       style={experiences.style}
-      className="py-20 md:py-28 px-4"
+      className="px-4 py-12 md:py-16"
     >
       <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-14">
+        <div className="mb-8 text-center md:mb-10">
           <p className="text-sm font-bold uppercase tracking-widest text-primary mb-2">
             <EditableText path="experiences.eyebrow" value={experiences.eyebrow} />
           </p>
