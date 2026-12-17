@@ -48,8 +48,19 @@ export async function listCrmUsers(filters?: {
 
   return getPrisma().user.findMany({
     where,
-    include: {
-      membership: { include: { visits: { orderBy: { visitedAt: "desc" }, take: 10 } } },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      phone: true,
+      role: true,
+      status: true,
+      notes: true,
+      createdAt: true,
+      updatedAt: true,
+      membership: {
+        include: { visits: { orderBy: { visitedAt: "desc" }, take: 10 } },
+      },
       tourOperator: true,
       reservations: { orderBy: { date: "desc" }, take: 20 },
       payments: { orderBy: { createdAt: "desc" }, take: 20 },
@@ -61,7 +72,16 @@ export async function listCrmUsers(filters?: {
 export async function getCrmUser(id: string) {
   return getPrisma().user.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      phone: true,
+      role: true,
+      status: true,
+      notes: true,
+      createdAt: true,
+      updatedAt: true,
       membership: { include: { visits: { orderBy: { visitedAt: "desc" } } } },
       tourOperator: { include: { reservations: { orderBy: { date: "desc" } } } },
       reservations: { orderBy: { date: "desc" } },
@@ -128,7 +148,19 @@ export async function createPortalUser(input: {
 
     return tx.user.findUniqueOrThrow({
       where: { id: user.id },
-      include: { membership: true, tourOperator: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        role: true,
+        status: true,
+        notes: true,
+        createdAt: true,
+        updatedAt: true,
+        membership: true,
+        tourOperator: true,
+      },
     })
   })
 }
@@ -372,7 +404,13 @@ export async function createPayment(input: {
 export async function getMemberPortal(userId: string) {
   return getPrisma().user.findUnique({
     where: { id: userId },
-    include: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      phone: true,
+      role: true,
+      status: true,
       membership: {
         include: { visits: { orderBy: { visitedAt: "desc" }, take: 50 } },
       },
@@ -385,7 +423,13 @@ export async function getMemberPortal(userId: string) {
 export async function getOperatorPortal(userId: string) {
   return getPrisma().user.findUnique({
     where: { id: userId },
-    include: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      phone: true,
+      role: true,
+      status: true,
       tourOperator: {
         include: {
           reservations: { orderBy: { date: "desc" }, take: 100 },
