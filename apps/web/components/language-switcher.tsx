@@ -28,11 +28,11 @@ function persistLocale(code: string) {
 
 export function LanguageSwitcher({
   className,
-  compact,
+  /** Wider control for mobile menu footer */
+  wide,
 }: {
   className?: string
-  /** Smaller control for mobile CTA row */
-  compact?: boolean
+  wide?: boolean
 }) {
   const { locale } = useContent()
   const active = useMemo(() => {
@@ -51,8 +51,8 @@ export function LanguageSwitcher({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/70 p-0.5",
-        compact ? "h-9" : "h-9",
+        "inline-flex items-center gap-0.5 rounded-full border border-border/50 bg-background/80 p-0.5 backdrop-blur-sm",
+        wide ? "h-9 w-full justify-center" : "h-7",
         className,
       )}
       role="group"
@@ -60,8 +60,8 @@ export function LanguageSwitcher({
     >
       <Globe
         className={cn(
-          "ml-1.5 shrink-0 text-foreground/60",
-          compact ? "size-3.5" : "size-3.5",
+          "shrink-0 text-foreground/55",
+          wide ? "ml-2 size-3.5" : "ml-1 size-3",
         )}
         aria-hidden
       />
@@ -73,11 +73,13 @@ export function LanguageSwitcher({
             type="button"
             onClick={() => select(option.code)}
             className={cn(
-              "rounded-full px-2.5 text-xs font-bold tracking-wide transition",
-              compact ? "py-1" : "py-1.5",
+              "rounded-full font-bold tracking-wide transition",
+              wide
+                ? "flex-1 px-3 py-1.5 text-xs"
+                : "px-1.5 py-0.5 text-[10px] leading-none",
               isActive
                 ? "bg-primary text-primary-foreground"
-                : "text-foreground/70 hover:text-foreground",
+                : "text-foreground/65 hover:text-foreground",
             )}
             aria-pressed={isActive}
           >

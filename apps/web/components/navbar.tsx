@@ -96,11 +96,9 @@ export function Navbar() {
           >
             <WhatsAppIcon className="size-4" />
           </EditableCta>
-          <LanguageSwitcher />
         </div>
 
         <div className="flex md:hidden items-center gap-2">
-          <LanguageSwitcher compact />
           <EditableCta
             mode="whatsapp"
             label={navbar.reserveLabel}
@@ -127,7 +125,7 @@ export function Navbar() {
       <div
         className={cn(
           "md:hidden overflow-hidden transition-all duration-300 ease-in-out",
-          isOpen ? "max-h-96 border-t border-border/50" : "max-h-0",
+          isOpen ? "max-h-[28rem] border-t border-border/50" : "max-h-0",
         )}
       >
         <div className="flex flex-col gap-1 px-4 py-4 bg-card">
@@ -142,6 +140,9 @@ export function Navbar() {
               onNavigate={() => setIsOpen(false)}
             />
           ))}
+          <div className="mt-3 border-t border-border/50 pt-3">
+            <LanguageSwitcher wide />
+          </div>
         </div>
       </div>
     </header>
