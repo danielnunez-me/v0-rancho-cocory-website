@@ -4,7 +4,14 @@ import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Image from "next/image"
 import { Info, Share2 } from "lucide-react"
-import { buildWhatsAppUrl, LOCALE_PARAM } from "@rancho-cocory/shared"
+import {
+  buildWhatsAppUrl,
+  filterActive,
+  isActiveRecord,
+  LOCALE_PARAM,
+  restoreAt,
+  softDeleteAt,
+} from "@rancho-cocory/shared"
 import type { Service } from "@rancho-cocory/shared"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,6 +34,7 @@ import {
   EditableText,
   ItemControls,
   ItemEditDialog,
+  useEditorMode,
 } from "@/components/editor/editor-mode"
 import { EditableSection } from "@/components/editor/editable-section"
 import { useContent } from "@/components/content-provider"
@@ -83,12 +91,14 @@ function ServiceCard({
   service,
   index,
   onDelete,
+  onRestore,
   forceOpen,
   onForceOpenHandled,
 }: {
   service: Service
   index: number
   onDelete: () => void
+  onRestore: () => void
   forceOpen?: boolean
   onForceOpenHandled?: () => void
 }) {
@@ -132,7 +142,9 @@ function ServiceCard({
   return (
     <>
       <Card
-        className="group overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-card cursor-pointer"
+        className={`group overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-card cursor-pointer ${
+          !isActiveRecord(service) ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        }`}
         onClick={() => setDetailOpen(true)}
         role="button"
         tabIndex={0}
@@ -149,6 +161,8 @@ function ServiceCard({
             itemLabel={service.title}
             onEdit={() => setEditOpen(true)}
             onDelete={onDelete}
+            onRestore={onRestore}
+            isDeleted={!isActiveRecord(service)}
           />
           <Image
             src={service.image}
@@ -289,10 +303,14 @@ function ServiceCard({
 
 export function ServiceCards() {
   const { content, updateField } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { services } = content
   const searchParams = useSearchParams()
   const [adding, setAdding] = useState(false)
   const [deepLinkId, setDeepLinkId] = useState<string | null>(null)
+  const visibleItems = isEditorMode
+    ? services.items
+    : filterActive(services.items)
 
   useEffect(() => {
     const activityId = searchParams.get("actividad")
@@ -331,10 +349,11 @@ export function ServiceCards() {
   }
 
   async function handleDelete(index: number) {
-    await updateField(
-      "services.items",
-      services.items.filter((_, i) => i !== index),
-    )
+    await updateField("services.items", softDeleteAt(services.items, index))
+  }
+
+  async function handleRestore(index: number) {
+    await updateField("services.items", restoreAt(services.items, index))
   }
 
   return (
@@ -366,17 +385,21 @@ export function ServiceCards() {
         </div>
 
         <div className="grid gap-6 justify-center [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))] max-w-5xl mx-auto">
-          {services.items.map((service, index) => (
-            <div key={service.id} className="w-full max-w-xs mx-auto">
-            <ServiceCard
-              service={service}
-              index={index}
-              onDelete={() => void handleDelete(index)}
-              forceOpen={deepLinkId === service.id}
-              onForceOpenHandled={() => setDeepLinkId(null)}
-            />
-            </div>
-          ))}
+          {visibleItems.map((service) => {
+            const index = services.items.findIndex((item) => item.id === service.id)
+            return (
+              <div key={service.id} className="w-full max-w-xs mx-auto">
+                <ServiceCard
+                  service={service}
+                  index={index}
+                  onDelete={() => void handleDelete(index)}
+                  onRestore={() => void handleRestore(index)}
+                  forceOpen={deepLinkId === service.id}
+                  onForceOpenHandled={() => setDeepLinkId(null)}
+                />
+              </div>
+            )
+          })}
         </div>
       </div>
 

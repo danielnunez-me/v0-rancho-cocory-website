@@ -431,11 +431,15 @@ export function ItemControls({
   className,
   onEdit,
   onDelete,
+  onRestore,
+  isDeleted = false,
 }: {
   itemLabel: string
   className?: string
   onEdit?: () => void
   onDelete?: () => void
+  onRestore?: () => void
+  isDeleted?: boolean
 }) {
   const { isEditorMode } = useEditorMode()
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -454,29 +458,43 @@ export function ItemControls({
         role="toolbar"
         aria-label={`Controles de edición: ${itemLabel}`}
       >
-        <button
-          type="button"
-          aria-label={`Editar ${itemLabel}`}
-          className="flex size-7 items-center justify-center rounded-md text-background/80 hover:text-background hover:bg-background/15 transition-colors"
-          onClick={onEdit}
-        >
-          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label={`Eliminar ${itemLabel}`}
-          className="flex size-7 items-center justify-center rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-colors"
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+        {!isDeleted && (
+          <button
+            type="button"
+            aria-label={`Editar ${itemLabel}`}
+            className="flex size-7 items-center justify-center rounded-md text-background/80 hover:text-background hover:bg-background/15 transition-colors"
+            onClick={onEdit}
+          >
+            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
+        {isDeleted ? (
+          <button
+            type="button"
+            aria-label={`Restaurar ${itemLabel}`}
+            className="flex size-7 items-center justify-center rounded-md px-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300 hover:bg-emerald-500/20"
+            onClick={() => onRestore?.()}
+          >
+            Restaurar
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={`Eliminar ${itemLabel}`}
+            className="flex size-7 items-center justify-center rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-colors"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar {itemLabel}?</AlertDialogTitle>
+            <AlertDialogTitle>¿Archivar {itemLabel}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer.
+              Soft delete: se oculta del sitio público y queda disponible para
+              restaurar en Admin o en el editor inline.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -487,7 +505,7 @@ export function ItemControls({
                 setConfirmDelete(false)
               }}
             >
-              Eliminar
+              Archivar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

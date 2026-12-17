@@ -111,6 +111,22 @@ function buildSectionDraft(content: PageContent, section: SectionId) {
       ? structuredClone(raw)
       : ({} as Record<string, unknown>)
 
+  if (section === "navbar") {
+    return {
+      address: "",
+      addressHref: "",
+      hours: "",
+      phone: "",
+      phoneHref: "",
+      whatsappHref: "",
+      reserveLabel: "",
+      ...cloned,
+      navLinks: Array.isArray((cloned as { navLinks?: unknown }).navLinks)
+        ? (cloned as { navLinks: unknown[] }).navLinks
+        : [],
+    }
+  }
+
   if (section === "partners") {
     return {
       eyebrow: "",
@@ -615,25 +631,172 @@ export function ContentPanel() {
         )}
 
         {section === "navbar" && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {(
-              [
-                "address",
-                "addressHref",
-                "hours",
-                "phone",
-                "phoneHref",
-                "whatsappHref",
-                "reserveLabel",
-              ] as const
-            ).map((field) => (
-              <Field
-                key={field}
-                label={field}
-                value={draft[field]}
-                onChange={(v) => setDraft({ ...draft, [field]: v })}
-              />
-            ))}
+          <div className="space-y-6">
+            <div className="grid gap-3 md:grid-cols-2">
+              {(
+                [
+                  "address",
+                  "addressHref",
+                  "hours",
+                  "phone",
+                  "phoneHref",
+                  "whatsappHref",
+                  "reserveLabel",
+                ] as const
+              ).map((field) => (
+                <Field
+                  key={field}
+                  label={field}
+                  value={draft[field]}
+                  onChange={(v) => setDraft({ ...draft, [field]: v })}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                  Menú principal (navLinks)
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => {
+                    const navLinks = [
+                      ...(draft.navLinks ?? []),
+                      {
+                        id: `nav-${Date.now()}`,
+                        label: "Nuevo enlace",
+                        href: "#",
+                        deletedAt: null,
+                      },
+                    ]
+                    setDraft({ ...draft, navLinks })
+                  }}
+                >
+                  Añadir ítem
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Orden = orden en el menú del sitio. Soft delete oculta el ítem
+                del público; Restaurar lo vuelve a mostrar (misma fuente que el
+                navbar inline).
+              </p>
+              <ul className="space-y-3">
+                {(draft.navLinks ?? []).map((link: any, index: number) => {
+                  const deleted = Boolean(link.deletedAt)
+                  return (
+                    <li
+                      key={link.id || `${link.href}-${index}`}
+                      className={`space-y-2 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100 ${
+                        deleted ? "opacity-60" : ""
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-bold">
+                          Ítem {index + 1}
+                          {deleted ? " · oculto" : ""}
+                        </p>
+                        <div className="flex flex-wrap gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="rounded-full"
+                            disabled={index === 0}
+                            onClick={() => {
+                              const navLinks = [...(draft.navLinks ?? [])]
+                              if (index <= 0) return
+                              ;[navLinks[index - 1], navLinks[index]] = [
+                                navLinks[index],
+                                navLinks[index - 1],
+                              ]
+                              setDraft({ ...draft, navLinks })
+                            }}
+                          >
+                            ↑
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="rounded-full"
+                            disabled={index >= (draft.navLinks?.length ?? 0) - 1}
+                            onClick={() => {
+                              const navLinks = [...(draft.navLinks ?? [])]
+                              if (index >= navLinks.length - 1) return
+                              ;[navLinks[index + 1], navLinks[index]] = [
+                                navLinks[index],
+                                navLinks[index + 1],
+                              ]
+                              setDraft({ ...draft, navLinks })
+                            }}
+                          >
+                            ↓
+                          </Button>
+                          {deleted ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="rounded-full"
+                              onClick={() => {
+                                const navLinks = [...(draft.navLinks ?? [])]
+                                navLinks[index] = {
+                                  ...link,
+                                  deletedAt: null,
+                                }
+                                setDraft({ ...draft, navLinks })
+                              }}
+                            >
+                              Restaurar
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                const navLinks = [...(draft.navLinks ?? [])]
+                                navLinks[index] = {
+                                  ...link,
+                                  deletedAt: new Date().toISOString(),
+                                }
+                                setDraft({ ...draft, navLinks })
+                              }}
+                            >
+                              Ocultar
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid gap-2 md:grid-cols-2">
+                        <Field
+                          label="Etiqueta"
+                          value={link.label || ""}
+                          onChange={(v) => {
+                            const navLinks = [...(draft.navLinks ?? [])]
+                            navLinks[index] = { ...link, label: v }
+                            setDraft({ ...draft, navLinks })
+                          }}
+                        />
+                        <Field
+                          label="URL / ancla"
+                          value={link.href || ""}
+                          onChange={(v) => {
+                            const navLinks = [...(draft.navLinks ?? [])]
+                            navLinks[index] = { ...link, href: v }
+                            setDraft({ ...draft, navLinks })
+                          }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
         )}
 

@@ -13,5 +13,8 @@ export { buildPageMetadata, getOpenGraphLocale } from "./i18n/metadata"
 export {
   filterActive,
   isActiveRecord,
+  moveItem,
+  restoreAt,
+  softDeleteAt,
   stripSoftDeletedContent,
 } from "./soft-delete"

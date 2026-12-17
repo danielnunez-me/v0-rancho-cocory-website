@@ -10,7 +10,8 @@ import { EditableLink } from "@/components/editor/editable-link"
 import { EditableCta } from "@/components/editor/editable-cta"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useContent } from "@/components/content-provider"
-import { getUiStrings } from "@rancho-cocory/shared"
+import { useEditorMode } from "@/components/editor/editor-mode"
+import { filterActive, getUiStrings } from "@rancho-cocory/shared"
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -22,9 +23,13 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 export function Navbar() {
   const { content, locale } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { navbar, branding, whatsapp } = content
   const ui = getUiStrings(locale)
   const [isOpen, setIsOpen] = useState(false)
+  const navLinks = isEditorMode
+    ? navbar.navLinks
+    : filterActive(navbar.navLinks)
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-md border-b border-border/50">
@@ -73,16 +78,25 @@ export function Navbar() {
         </a>
 
         <div className="hidden md:flex items-center gap-4 lg:gap-6">
-          {navbar.navLinks.map((link, index) => (
-            <EditableLink
-              key={link.href}
-              hrefPath={`navbar.navLinks.${index}.href`}
-              textPath={`navbar.navLinks.${index}.label`}
-              href={link.href}
-              value={link.label}
-              className="text-sm font-semibold text-foreground/80 hover:text-primary transition-colors"
-            />
-          ))}
+          {navLinks.map((link) => {
+            const index = navbar.navLinks.findIndex(
+              (row) =>
+                (row.id && row.id === link.id) ||
+                (row.href === link.href && row.label === link.label),
+            )
+            return (
+              <EditableLink
+                key={link.id || `${link.href}-${index}`}
+                hrefPath={`navbar.navLinks.${index}.href`}
+                textPath={`navbar.navLinks.${index}.label`}
+                href={link.href}
+                value={link.label}
+                className={`text-sm font-semibold text-foreground/80 hover:text-primary transition-colors ${
+                  link.deletedAt ? "opacity-50 line-through" : ""
+                }`}
+              />
+            )
+          })}
         </div>
 
         <div className="hidden md:flex items-center gap-3">
@@ -130,17 +144,26 @@ export function Navbar() {
         )}
       >
         <div className="flex flex-col gap-1 px-4 py-4 bg-card">
-          {navbar.navLinks.map((link, index) => (
-            <EditableLink
-              key={link.href}
-              hrefPath={`navbar.navLinks.${index}.href`}
-              textPath={`navbar.navLinks.${index}.label`}
-              href={link.href}
-              value={link.label}
-              className="text-sm font-semibold text-foreground/80 hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-              onNavigate={() => setIsOpen(false)}
-            />
-          ))}
+          {navLinks.map((link) => {
+            const index = navbar.navLinks.findIndex(
+              (row) =>
+                (row.id && row.id === link.id) ||
+                (row.href === link.href && row.label === link.label),
+            )
+            return (
+              <EditableLink
+                key={link.id || `${link.href}-${index}`}
+                hrefPath={`navbar.navLinks.${index}.href`}
+                textPath={`navbar.navLinks.${index}.label`}
+                href={link.href}
+                value={link.label}
+                className={`text-sm font-semibold text-foreground/80 hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted ${
+                  link.deletedAt ? "opacity-50 line-through" : ""
+                }`}
+                onNavigate={() => setIsOpen(false)}
+              />
+            )
+          })}
           <div className="mt-3 border-t border-border/50 pt-3">
             <LanguageSwitcher wide />
           </div>

@@ -3,7 +3,13 @@
 import { useState, type ReactNode } from "react"
 import * as AccordionPrimitive from "@radix-ui/react-accordion"
 import { ChevronDownIcon } from "lucide-react"
-import type { FaqItem } from "@rancho-cocory/shared"
+import {
+  filterActive,
+  isActiveRecord,
+  restoreAt,
+  softDeleteAt,
+  type FaqItem,
+} from "@rancho-cocory/shared"
 import { Accordion } from "@/components/ui/accordion"
 import { cn } from "@/lib/utils"
 import {
@@ -11,6 +17,7 @@ import {
   EditableText,
   ItemControls,
   ItemEditDialog,
+  useEditorMode,
 } from "@/components/editor/editor-mode"
 import { EditableSection } from "@/components/editor/editable-section"
 import { useContent } from "@/components/content-provider"
@@ -76,14 +83,17 @@ function FaqCard({
   faq,
   index,
   onDelete,
+  onRestore,
 }: {
   faq: FaqItem
   index: number
   onDelete: () => void
+  onRestore: () => void
 }) {
   const { updateField } = useContent()
   const [editOpen, setEditOpen] = useState(false)
   const basePath = `faq.items.${index}`
+  const deleted = !isActiveRecord(faq)
 
   async function handleSave(values: Record<string, string>) {
     await updateField(basePath, {
@@ -98,13 +108,17 @@ function FaqCard({
     <>
       <FaqAccordionItem
         value={`item-${index}`}
-        className="relative bg-background px-5 hover:border-primary/30 transition-colors"
+        className={`relative bg-background px-5 hover:border-primary/30 transition-colors ${
+          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        }`}
       >
         <ItemControls
           itemLabel={faq.question}
           className="top-1/2 -translate-y-1/2 left-auto -right-3"
           onEdit={() => setEditOpen(true)}
           onDelete={onDelete}
+          onRestore={onRestore}
+          isDeleted={deleted}
         />
         <FaqAccordionTrigger>{faq.question}</FaqAccordionTrigger>
         <FaqAccordionContent>{faq.answer}</FaqAccordionContent>
@@ -131,24 +145,28 @@ function FaqCard({
 
 export function FAQ() {
   const { content, updateField } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { faq } = content
   const [adding, setAdding] = useState(false)
+  const visibleItems = isEditorMode ? faq.items : filterActive(faq.items)
 
   async function handleAdd(values: Record<string, string>) {
     const newItem: FaqItem = {
       id: `faq-${Date.now()}`,
       question: values.question || "Nueva pregunta",
       answer: values.answer || "",
+      deletedAt: null,
     }
     await updateField("faq.items", [...faq.items, newItem])
     setAdding(false)
   }
 
   async function handleDelete(index: number) {
-    await updateField(
-      "faq.items",
-      faq.items.filter((_, i) => i !== index),
-    )
+    await updateField("faq.items", softDeleteAt(faq.items, index))
+  }
+
+  async function handleRestore(index: number) {
+    await updateField("faq.items", restoreAt(faq.items, index))
   }
 
   return (
@@ -173,14 +191,18 @@ export function FAQ() {
         </div>
 
         <Accordion type="single" collapsible className="space-y-3">
-          {faq.items.map((item, index) => (
-            <FaqCard
-              key={item.id}
-              faq={item}
-              index={index}
-              onDelete={() => void handleDelete(index)}
-            />
-          ))}
+          {visibleItems.map((item) => {
+            const index = faq.items.findIndex((row) => row.id === item.id)
+            return (
+              <FaqCard
+                key={item.id}
+                faq={item}
+                index={index}
+                onDelete={() => void handleDelete(index)}
+                onRestore={() => void handleRestore(index)}
+              />
+            )
+          })}
         </Accordion>
       </div>
 

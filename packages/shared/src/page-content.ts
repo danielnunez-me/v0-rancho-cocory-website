@@ -15,8 +15,10 @@ export const loaderSchema = z.object({
 })
 
 export const navLinkSchema = z.object({
+  id: z.string().optional(),
   label: z.string(),
   href: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const navbarSchema = z.object({
@@ -149,6 +151,7 @@ export const contactInfoSchema = z.object({
   label: z.string(),
   value: z.string(),
   href: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const socialLinkSchema = z.object({
@@ -162,6 +165,7 @@ export const socialLinkSchema = z.object({
     "tiktok",
     "tripadvisor",
   ]),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const contactSectionSchema = z.object({

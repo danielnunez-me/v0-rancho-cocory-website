@@ -10,11 +10,60 @@ export function filterActive<T extends SoftDeletable>(items: T[]): T[] {
   return items.filter(isActiveRecord)
 }
 
+/** Mark one list item as soft-deleted (persisted via pageContent). */
+export function softDeleteAt<T extends SoftDeletable>(
+  items: T[],
+  index: number,
+  deletedAt: string = new Date().toISOString(),
+): T[] {
+  return items.map((item, i) =>
+    i === index ? { ...item, deletedAt } : item,
+  )
+}
+
+/** Clear deletedAt on one list item. */
+export function restoreAt<T extends SoftDeletable>(
+  items: T[],
+  index: number,
+): T[] {
+  return items.map((item, i) =>
+    i === index ? { ...item, deletedAt: null } : item,
+  )
+}
+
+/**
+ * Move an item within an array (navbar order, etc.).
+ * Returns a new array; no-op if indices are out of range.
+ */
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (
+    from < 0 ||
+    to < 0 ||
+    from >= items.length ||
+    to >= items.length ||
+    from === to
+  ) {
+    return items
+  }
+  const next = [...items]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
 /** Remove soft-deleted list items for public site rendering. */
 export function stripSoftDeletedContent(content: PageContent): PageContent {
   return {
     ...content,
     mediaLibrary: filterActive(content.mediaLibrary),
+    navbar: {
+      ...content.navbar,
+      navLinks: filterActive(content.navbar.navLinks),
+    },
+    footer: {
+      ...content.footer,
+      navLinks: filterActive(content.footer.navLinks),
+    },
     services: {
       ...content.services,
       items: filterActive(content.services.items),
@@ -26,6 +75,11 @@ export function stripSoftDeletedContent(content: PageContent): PageContent {
     faq: {
       ...content.faq,
       items: filterActive(content.faq.items),
+    },
+    contact: {
+      ...content.contact,
+      contactInfo: filterActive(content.contact.contactInfo),
+      socialLinks: filterActive(content.contact.socialLinks),
     },
     partners: {
       ...content.partners,

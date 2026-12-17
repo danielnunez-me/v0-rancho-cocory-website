@@ -1,14 +1,19 @@
 "use client"
 
 import Image from "next/image"
+import { filterActive } from "@rancho-cocory/shared"
 import { LegalLinks } from "@/components/legal-modals"
-import { EditableText } from "@/components/editor/editor-mode"
+import { EditableText, useEditorMode } from "@/components/editor/editor-mode"
 import { EditableLink } from "@/components/editor/editable-link"
 import { useContent } from "@/components/content-provider"
 
 export function Footer() {
   const { content } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { footer, branding } = content
+  const navLinks = isEditorMode
+    ? footer.navLinks
+    : filterActive(footer.navLinks)
 
   return (
     <footer className="bg-foreground text-background py-8 px-4">
@@ -34,16 +39,25 @@ export function Footer() {
               <EditableText path="footer.linksTitle" value={footer.linksTitle} />
             </h3>
             <nav className="flex flex-col gap-2">
-              {footer.navLinks.map((link, index) => (
-                <EditableLink
-                  key={link.href}
-                  hrefPath={`footer.navLinks.${index}.href`}
-                  textPath={`footer.navLinks.${index}.label`}
-                  href={link.href}
-                  value={link.label}
-                  className="text-sm text-background/60 hover:text-background transition-colors"
-                />
-              ))}
+              {navLinks.map((link) => {
+                const index = footer.navLinks.findIndex(
+                  (row) =>
+                    (row.id && row.id === link.id) ||
+                    (row.href === link.href && row.label === link.label),
+                )
+                return (
+                  <EditableLink
+                    key={link.id || `${link.href}-${index}`}
+                    hrefPath={`footer.navLinks.${index}.href`}
+                    textPath={`footer.navLinks.${index}.label`}
+                    href={link.href}
+                    value={link.label}
+                    className={`text-sm text-background/60 hover:text-background transition-colors ${
+                      link.deletedAt ? "opacity-50 line-through" : ""
+                    }`}
+                  />
+                )
+              })}
             </nav>
           </div>
 

@@ -1,12 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import type { Experience } from "@rancho-cocory/shared"
+import {
+  filterActive,
+  isActiveRecord,
+  restoreAt,
+  softDeleteAt,
+  type Experience,
+} from "@rancho-cocory/shared"
 import {
   AddItemButton,
   EditableText,
   ItemControls,
   ItemEditDialog,
+  useEditorMode,
 } from "@/components/editor/editor-mode"
 import { EditableSection } from "@/components/editor/editable-section"
 import { useContent } from "@/components/content-provider"
@@ -16,15 +23,18 @@ function ExperienceCard({
   item,
   index,
   onDelete,
+  onRestore,
 }: {
   item: Experience
   index: number
   onDelete: () => void
+  onRestore: () => void
 }) {
   const { updateField } = useContent()
   const [editOpen, setEditOpen] = useState(false)
   const Icon = getExperienceIcon(item.icon)
   const basePath = `experiences.items.${index}`
+  const deleted = !isActiveRecord(item)
 
   async function handleSave(values: Record<string, string>) {
     await updateField(basePath, {
@@ -38,11 +48,17 @@ function ExperienceCard({
 
   return (
     <>
-      <div className="group relative flex flex-col items-center text-center p-8 rounded-2xl bg-background border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-300">
+      <div
+        className={`group relative flex flex-col items-center text-center p-8 rounded-2xl bg-background border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-300 ${
+          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        }`}
+      >
         <ItemControls
           itemLabel={item.title}
           onEdit={() => setEditOpen(true)}
           onDelete={onDelete}
+          onRestore={onRestore}
+          isDeleted={deleted}
         />
         <div className="size-14 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
           <Icon className="size-7 text-primary" />
@@ -79,8 +95,12 @@ function ExperienceCard({
 
 export function Experiences() {
   const { content, updateField } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { experiences } = content
   const [adding, setAdding] = useState(false)
+  const visibleItems = isEditorMode
+    ? experiences.items
+    : filterActive(experiences.items)
 
   async function handleAdd(values: Record<string, string>) {
     const newItem: Experience = {
@@ -88,6 +108,7 @@ export function Experiences() {
       icon: values.icon || "Waves",
       title: values.title || "Nueva experiencia",
       description: values.description || "",
+      deletedAt: null,
     }
     await updateField("experiences.items", [...experiences.items, newItem])
     setAdding(false)
@@ -96,8 +117,12 @@ export function Experiences() {
   async function handleDelete(index: number) {
     await updateField(
       "experiences.items",
-      experiences.items.filter((_, i) => i !== index),
+      softDeleteAt(experiences.items, index),
     )
+  }
+
+  async function handleRestore(index: number) {
+    await updateField("experiences.items", restoreAt(experiences.items, index))
   }
 
   return (
@@ -129,14 +154,18 @@ export function Experiences() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {experiences.items.map((item, index) => (
-            <ExperienceCard
-              key={item.id}
-              item={item}
-              index={index}
-              onDelete={() => void handleDelete(index)}
-            />
-          ))}
+          {visibleItems.map((item) => {
+            const index = experiences.items.findIndex((row) => row.id === item.id)
+            return (
+              <ExperienceCard
+                key={item.id}
+                item={item}
+                index={index}
+                onDelete={() => void handleDelete(index)}
+                onRestore={() => void handleRestore(index)}
+              />
+            )
+          })}
         </div>
       </div>
 

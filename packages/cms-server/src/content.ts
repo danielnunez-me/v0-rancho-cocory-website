@@ -19,7 +19,11 @@ function ensureAffiliatesNavLink(content: PageContent): PageContent {
   const experienceIdx = links.findIndex((link) => link.href === "#experiencias")
   const insertAt = experienceIdx >= 0 ? experienceIdx + 1 : Math.min(3, links.length)
   const next = [...links]
-  next.splice(insertAt, 0, { label: "Afiliados", href: AFFILIATES_HREF })
+  next.splice(insertAt, 0, {
+    id: "nav-aliados",
+    label: "Afiliados",
+    href: AFFILIATES_HREF,
+  })
 
   return {
     ...content,

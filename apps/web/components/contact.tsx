@@ -2,12 +2,19 @@
 
 import { useState } from "react"
 import { Phone, Mail, MapPin, Clock, type LucideIcon } from "lucide-react"
-import type { ContactInfo } from "@rancho-cocory/shared"
+import {
+  filterActive,
+  isActiveRecord,
+  restoreAt,
+  softDeleteAt,
+  type ContactInfo,
+} from "@rancho-cocory/shared"
 import {
   AddItemButton,
   EditableText,
   ItemControls,
   ItemEditDialog,
+  useEditorMode,
 } from "@/components/editor/editor-mode"
 import { EditableLink } from "@/components/editor/editable-link"
 import { EditableSection } from "@/components/editor/editable-section"
@@ -25,15 +32,18 @@ function ContactInfoCard({
   item,
   index,
   onDelete,
+  onRestore,
 }: {
   item: ContactInfo
   index: number
   onDelete: () => void
+  onRestore: () => void
 }) {
   const { updateField } = useContent()
   const [editOpen, setEditOpen] = useState(false)
   const Icon = contactIconMap[item.icon]
   const basePath = `contact.contactInfo.${index}`
+  const deleted = !isActiveRecord(item)
 
   async function handleSave(values: Record<string, string>) {
     await updateField(basePath, {
@@ -48,11 +58,17 @@ function ContactInfoCard({
 
   return (
     <>
-      <div className="relative flex items-start gap-4 p-4 bg-background rounded-xl border border-border/50">
+      <div
+        className={`relative flex items-start gap-4 p-4 bg-background rounded-xl border border-border/50 ${
+          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        }`}
+      >
         <ItemControls
           itemLabel={item.label}
           onEdit={() => setEditOpen(true)}
           onDelete={onDelete}
+          onRestore={onRestore}
+          isDeleted={deleted}
         />
         <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
           <Icon className="size-5 text-primary" />
@@ -105,8 +121,15 @@ function ContactInfoCard({
 
 export function Contact() {
   const { content, updateField } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { contact } = content
   const [adding, setAdding] = useState(false)
+  const visibleInfo = isEditorMode
+    ? contact.contactInfo
+    : filterActive(contact.contactInfo)
+  const visibleSocial = isEditorMode
+    ? contact.socialLinks
+    : filterActive(contact.socialLinks)
 
   async function handleAdd(values: Record<string, string>) {
     const newItem: ContactInfo = {
@@ -115,6 +138,7 @@ export function Contact() {
       label: values.label || "Nuevo contacto",
       value: values.value || "",
       href: values.href || undefined,
+      deletedAt: null,
     }
     await updateField("contact.contactInfo", [...contact.contactInfo, newItem])
     setAdding(false)
@@ -123,7 +147,14 @@ export function Contact() {
   async function handleDelete(index: number) {
     await updateField(
       "contact.contactInfo",
-      contact.contactInfo.filter((_, i) => i !== index),
+      softDeleteAt(contact.contactInfo, index),
+    )
+  }
+
+  async function handleRestore(index: number) {
+    await updateField(
+      "contact.contactInfo",
+      restoreAt(contact.contactInfo, index),
     )
   }
 
@@ -157,14 +188,20 @@ export function Contact() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="space-y-6">
-            {contact.contactInfo.map((item, index) => (
-              <ContactInfoCard
-                key={item.id}
-                item={item}
-                index={index}
-                onDelete={() => void handleDelete(index)}
-              />
-            ))}
+            {visibleInfo.map((item) => {
+              const index = contact.contactInfo.findIndex(
+                (row) => row.id === item.id,
+              )
+              return (
+                <ContactInfoCard
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  onDelete={() => void handleDelete(index)}
+                  onRestore={() => void handleRestore(index)}
+                />
+              )
+            })}
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <span className="text-sm font-semibold text-muted-foreground">
@@ -173,7 +210,7 @@ export function Contact() {
                   value={contact.socialLabel}
                 />
               </span>
-              {contact.socialLinks.map((link) => (
+              {visibleSocial.map((link) => (
                 <a
                   key={link.id}
                   href={link.href}
