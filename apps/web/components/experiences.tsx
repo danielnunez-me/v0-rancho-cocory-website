@@ -60,7 +60,11 @@ function ExperienceCard({
           onRestore={onRestore}
           isDeleted={deleted}
         />
-        <div className={deleted ? "opacity-55" : undefined}>
+        <div
+          className={`flex w-full flex-col items-center text-center ${
+            deleted ? "opacity-55" : ""
+          }`}
+        >
           <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
             <Icon className="size-7 text-primary" />
           </div>
