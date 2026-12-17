@@ -3,6 +3,7 @@ import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
 import { ServiceCards } from "@/components/service-cards"
 import { Experiences } from "@/components/experiences"
+import { Partners } from "@/components/partners"
 import { Gallery } from "@/components/gallery"
 import { Testimonials } from "@/components/testimonials"
 import { FAQ } from "@/components/faq"
@@ -18,6 +19,7 @@ function HomeContent() {
         <Hero />
         <ServiceCards />
         <Experiences />
+        <Partners />
         <Gallery />
         <Testimonials />
         <FAQ />

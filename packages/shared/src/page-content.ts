@@ -188,6 +188,24 @@ export const footerSchema = z.object({
   navLinks: z.array(navLinkSchema),
 })
 
+export const partnersCardSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  ctaPrimary: z.string(),
+  ctaPrimaryHref: z.string(),
+  ctaSecondary: z.string(),
+  ctaSecondaryHref: z.string(),
+})
+
+export const partnersSectionSchema = z.object({
+  eyebrow: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  style: sectionStyleSchema.optional(),
+  memberships: partnersCardSchema,
+  tourOperators: partnersCardSchema,
+})
+
 export const siteBrandingSchema = z.object({
   logoUrl: z.string(),
   faviconUrl: z.string(),
@@ -240,6 +258,7 @@ export const pageContentSchema = z.object({
   hero: heroSchema,
   services: servicesSectionSchema,
   experiences: experiencesSectionSchema,
+  partners: partnersSectionSchema,
   gallery: gallerySectionSchema,
   testimonials: testimonialsSectionSchema,
   faq: faqSectionSchema,
@@ -266,6 +285,8 @@ export type ContactInfo = z.infer<typeof contactInfoSchema>
 export type SocialLink = z.infer<typeof socialLinkSchema>
 export type ContactSection = z.infer<typeof contactSectionSchema>
 export type Footer = z.infer<typeof footerSchema>
+export type PartnersCard = z.infer<typeof partnersCardSchema>
+export type PartnersSection = z.infer<typeof partnersSectionSchema>
 export type SiteBranding = z.infer<typeof siteBrandingSchema>
 export type SiteSeo = z.infer<typeof siteSeoSchema>
 export type WhatsappConfig = z.infer<typeof whatsappSchema>

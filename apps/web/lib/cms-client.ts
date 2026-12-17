@@ -130,7 +130,14 @@ export interface AuthStatus {
   hasValidEditKey: boolean
   isAuthenticated: boolean
   canEdit: boolean
+  dbSynced?: boolean
   firebaseSynced?: boolean
+  user?: {
+    id: string
+    email: string
+    name: string
+    role: string
+  } | null
 }
 
 export async function getAuthStatus(editKey?: string): Promise<AuthStatus> {

@@ -166,26 +166,23 @@ function EditorProviderInner({ children }: { children: ReactNode }) {
   const [checked, setChecked] = useState(false)
 
   useEffect(() => {
-    if (!editKey) {
-      setCanEdit(false)
-      setChecked(true)
-      return
-    }
-
-    getAuthStatus(editKey)
+    getAuthStatus(editKey || undefined)
       .then(async (status) => {
-        if (status.firebaseSynced) {
+        if (status.dbSynced || status.firebaseSynced) {
           await refreshContent()
-          toast.success("Contenido sincronizado con Firebase")
+          toast.success("Contenido sincronizado con la base de datos")
         }
 
         if (status.canEdit) {
           setCanEdit(true)
           setIsEditorMode(true)
-        } else if (status.hasValidEditKey) {
+        } else if (editKey && status.hasValidEditKey) {
           setShowLogin(true)
+        } else {
+          setCanEdit(false)
         }
       })
+      .catch(() => setCanEdit(false))
       .finally(() => setChecked(true))
   }, [editKey, refreshContent])
 

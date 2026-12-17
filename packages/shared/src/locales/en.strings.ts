@@ -140,6 +140,26 @@ export const enDefaultStrings: LocaleStrings = {
       },
     ],
   },
+  partners: {
+    eyebrow: "Partners",
+    title: "Memberships and Tour Operators",
+    subtitle:
+      "Unlock exclusive benefits or manage group bookings with net rates.",
+    memberships: {
+      title: "Memberships",
+      description:
+        "Enjoy discounts, priority access, and a member ID with visit history.",
+      ctaPrimary: "Sign up",
+      ctaSecondary: "Log in",
+    },
+    tourOperators: {
+      title: "Tour Operators",
+      description:
+        "Net rates, clear commissions, and fast group bookings for your agency.",
+      ctaPrimary: "Register agency",
+      ctaSecondary: "Open portal",
+    },
+  },
   gallery: {
     eyebrow: "Our park",
     title: "Follow us on Instagram",
