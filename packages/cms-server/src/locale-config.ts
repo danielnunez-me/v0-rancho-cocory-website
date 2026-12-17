@@ -1,34 +1,35 @@
-import { FieldValue } from "firebase-admin/firestore"
 import {
   DEFAULT_TRANSLATION_LOCALES,
   isValidLocaleCode,
-  LOCALE_CONFIG_DOC,
   type LocaleConfig,
   type LocaleEntry,
   type LocaleStrings,
+  getDefaultLocaleStrings,
 } from "@rancho-cocory/shared"
-import { getDb } from "./firebase"
-import { getDefaultLocaleStrings } from "@rancho-cocory/shared"
+import { getPrisma } from "./db"
 
-const LOCALES_COLLECTION = "pageContentLocales"
+const LOCALE_CONFIG_ID = "config"
 
 export async function getLocaleConfig(): Promise<LocaleConfig> {
-  const snapshot = await getDb()
-    .collection(LOCALES_COLLECTION)
-    .doc(LOCALE_CONFIG_DOC)
-    .get()
+  const row = await getPrisma().localeConfig.findUnique({
+    where: { id: LOCALE_CONFIG_ID },
+  })
 
-  if (!snapshot.exists) {
+  if (!row) {
     return { locales: DEFAULT_TRANSLATION_LOCALES }
   }
 
-  const data = snapshot.data() as LocaleConfig | undefined
-  if (!data?.locales?.length) {
+  const data = row.locales as LocaleConfig | LocaleEntry[]
+  const locales = Array.isArray(data)
+    ? data
+    : ((data as LocaleConfig).locales ?? [])
+
+  if (!locales.length) {
     return { locales: DEFAULT_TRANSLATION_LOCALES }
   }
 
   return {
-    locales: data.locales.filter(
+    locales: locales.filter(
       (locale) => isValidLocaleCode(locale.code) && locale.code !== "es",
     ),
   }
@@ -39,7 +40,9 @@ export async function getEnabledTranslationLocales(): Promise<LocaleEntry[]> {
   return config.locales
 }
 
-export async function isTranslationLocaleEnabled(code: string): Promise<boolean> {
+export async function isTranslationLocaleEnabled(
+  code: string,
+): Promise<boolean> {
   if (code === "es") return false
   const locales = await getEnabledTranslationLocales()
   return locales.some((locale) => locale.code === code)
@@ -63,23 +66,19 @@ export async function addTranslationLocale(
     locales: [...config.locales, { code: normalized, label: label.trim() }],
   }
 
-  await getDb().collection(LOCALES_COLLECTION).doc(LOCALE_CONFIG_DOC).set(
-    {
-      ...nextConfig,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await getPrisma().localeConfig.upsert({
+    where: { id: LOCALE_CONFIG_ID },
+    create: { id: LOCALE_CONFIG_ID, locales: nextConfig.locales },
+    update: { locales: nextConfig.locales },
+  })
 
   const defaultStrings = await getDefaultLocaleStrings(normalized)
   if (Object.keys(defaultStrings).length > 0) {
-    await getDb().collection(LOCALES_COLLECTION).doc(normalized).set(
-      {
-        data: defaultStrings,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    )
+    await getPrisma().localeTranslation.upsert({
+      where: { locale: normalized },
+      create: { locale: normalized, data: defaultStrings },
+      update: { data: defaultStrings },
+    })
   }
 
   return nextConfig
@@ -95,31 +94,28 @@ export async function removeTranslationLocale(
     locales: config.locales.filter((locale) => locale.code !== normalized),
   }
 
-  await getDb().collection(LOCALES_COLLECTION).doc(LOCALE_CONFIG_DOC).set(
-    {
-      ...nextConfig,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await getPrisma().localeConfig.upsert({
+    where: { id: LOCALE_CONFIG_ID },
+    create: { id: LOCALE_CONFIG_ID, locales: nextConfig.locales },
+    update: { locales: nextConfig.locales },
+  })
 
-  await getDb().collection(LOCALES_COLLECTION).doc(normalized).delete()
+  await getPrisma()
+    .localeTranslation.delete({ where: { locale: normalized } })
+    .catch(() => undefined)
+
   return nextConfig
 }
 
 export async function getLocaleTranslations(
   locale: string,
 ): Promise<LocaleStrings> {
-  const snapshot = await getDb()
-    .collection(LOCALES_COLLECTION)
-    .doc(locale)
-    .get()
+  const row = await getPrisma().localeTranslation.findUnique({
+    where: { locale },
+  })
 
-  if (!snapshot.exists) {
-    return {}
-  }
-
-  return (snapshot.data()?.data ?? {}) as LocaleStrings
+  if (!row) return {}
+  return (row.data ?? {}) as LocaleStrings
 }
 
 export async function updateLocaleTranslation(
@@ -135,13 +131,11 @@ export async function updateLocaleTranslation(
   const current = await getLocaleTranslations(locale)
   const updated = setByPath(current, path.split("."), value) as LocaleStrings
 
-  await getDb().collection(LOCALES_COLLECTION).doc(locale).set(
-    {
-      data: updated,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await getPrisma().localeTranslation.upsert({
+    where: { locale },
+    create: { locale, data: updated },
+    update: { data: updated },
+  })
 
   return updated
 }

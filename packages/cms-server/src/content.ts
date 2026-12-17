@@ -4,23 +4,20 @@ import {
   pageContentSchema,
   type PageContent,
 } from "@rancho-cocory/shared"
-import { FieldValue } from "firebase-admin/firestore"
-import { getDb } from "./firebase"
+import { getPrisma } from "./db"
 
-const PAGE_CONTENT_DOC = "main"
+const PAGE_CONTENT_ID = "main"
 
 export async function getPageContent(): Promise<PageContent> {
-  const snapshot = await getDb()
-    .collection("pageContent")
-    .doc(PAGE_CONTENT_DOC)
-    .get()
+  const row = await getPrisma().pageContent.findUnique({
+    where: { id: PAGE_CONTENT_ID },
+  })
 
-  if (!snapshot.exists) {
+  if (!row) {
     throw new Error("Page content not found")
   }
 
-  const data = snapshot.data()?.data
-  return pageContentSchema.parse(mergeWithDefaults(data))
+  return pageContentSchema.parse(mergeWithDefaults(row.data))
 }
 
 export async function updatePageContent(
@@ -31,38 +28,41 @@ export async function updatePageContent(
   const updated = setByPath(current, path.split("."), value)
   const parsed = pageContentSchema.parse(updated)
 
-  await getDb().collection("pageContent").doc(PAGE_CONTENT_DOC).set(
-    {
-      data: parsed,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await getPrisma().pageContent.upsert({
+    where: { id: PAGE_CONTENT_ID },
+    create: { id: PAGE_CONTENT_ID, data: parsed },
+    update: { data: parsed },
+  })
+
+  return parsed
+}
+
+export async function replacePageContent(
+  content: PageContent,
+): Promise<PageContent> {
+  const parsed = pageContentSchema.parse(content)
+
+  await getPrisma().pageContent.upsert({
+    where: { id: PAGE_CONTENT_ID },
+    create: { id: PAGE_CONTENT_ID, data: parsed },
+    update: { data: parsed },
+  })
 
   return parsed
 }
 
 export async function seedPageContent(content: PageContent): Promise<void> {
-  const parsed = pageContentSchema.parse(content)
-
-  await getDb().collection("pageContent").doc(PAGE_CONTENT_DOC).set(
-    {
-      data: parsed,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await replacePageContent(content)
 }
 
 export async function ensurePageContentInitialized(): Promise<{
   seeded: boolean
 }> {
-  const snapshot = await getDb()
-    .collection("pageContent")
-    .doc(PAGE_CONTENT_DOC)
-    .get()
+  const existing = await getPrisma().pageContent.findUnique({
+    where: { id: PAGE_CONTENT_ID },
+  })
 
-  if (snapshot.exists) {
+  if (existing) {
     return { seeded: false }
   }
 

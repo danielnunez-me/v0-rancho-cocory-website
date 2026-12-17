@@ -1,28 +1,23 @@
-import { Timestamp } from "firebase-admin/firestore"
-import { getDb } from "./firebase"
-
-const CACHE_COLLECTION = "externalCache"
+import { getPrisma } from "./db"
 
 export async function getCached<T>(key: string): Promise<T | null> {
-  const snapshot = await getDb().collection(CACHE_COLLECTION).doc(key).get()
-  if (!snapshot.exists) return null
+  const row = await getPrisma().externalCache.findUnique({ where: { key } })
+  if (!row) return null
 
-  const payload = snapshot.data()?.payload
-  if (typeof payload === "string") {
-    return JSON.parse(payload) as T
+  try {
+    return JSON.parse(row.payload) as T
+  } catch {
+    return null
   }
-
-  return payload as T
 }
 
 export async function setCache(key: string, payload: unknown): Promise<void> {
-  await getDb()
-    .collection(CACHE_COLLECTION)
-    .doc(key)
-    .set({
-      payload: JSON.stringify(payload),
-      fetchedAt: Timestamp.now(),
-    })
+  const serialized = JSON.stringify(payload)
+  await getPrisma().externalCache.upsert({
+    where: { key },
+    create: { key, payload: serialized, fetchedAt: new Date() },
+    update: { payload: serialized, fetchedAt: new Date() },
+  })
 }
 
 export function isCacheFresh(fetchedAt: Date, ttlMs: number): boolean {
@@ -30,15 +25,12 @@ export function isCacheFresh(fetchedAt: Date, ttlMs: number): boolean {
 }
 
 export async function getCacheMeta(key: string) {
-  const snapshot = await getDb().collection(CACHE_COLLECTION).doc(key).get()
-  if (!snapshot.exists) return null
-
-  const data = snapshot.data()
-  if (!data?.fetchedAt) return null
+  const row = await getPrisma().externalCache.findUnique({ where: { key } })
+  if (!row) return null
 
   return {
-    key,
-    payload: data.payload as string,
-    fetchedAt: (data.fetchedAt as Timestamp).toDate(),
+    key: row.key,
+    payload: row.payload,
+    fetchedAt: row.fetchedAt,
   }
 }
