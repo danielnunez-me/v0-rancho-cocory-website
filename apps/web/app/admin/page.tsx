@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { ContentPanel } from "@/components/admin/content-panel"
+import { MediaPanel } from "@/components/admin/media-panel"
 
 type StaffUser = {
   id: string
@@ -51,7 +53,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState("admin@ranchococory.com")
   const [password, setPassword] = useState("")
-  const [tab, setTab] = useState<Tab>("crm")
+  const [tab, setTab] = useState<Tab>("contenido")
 
   const refreshMe = useCallback(async () => {
     try {
@@ -715,87 +717,3 @@ function NoticesPanel() {
   )
 }
 
-function ContentPanel() {
-  return (
-    <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
-      <p>
-        El contenido público (actividades, precios, experiencias, FAQ, contacto,
-        galería) se edita en vivo desde el sitio.
-      </p>
-      <ol className="list-decimal space-y-2 pl-5">
-        <li>
-          Inicia sesión aquí con tu cuenta Admin/Editor.
-        </li>
-        <li>
-          Abre el{" "}
-          <Link href="/" className="font-semibold text-primary underline">
-            sitio principal
-          </Link>{" "}
-          — el editor inline detecta tu sesión de staff.
-        </li>
-        <li>
-          Usa el botón flotante de edición para textos, listas, colores e
-          imágenes.
-        </li>
-      </ol>
-      <p>
-        Avisos de feriados, reservas, mensajes y CRM se gestionan en las
-        pestañas de este panel.
-      </p>
-    </div>
-  )
-}
-
-function MediaPanel() {
-  const [file, setFile] = useState<File | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const [lastUrl, setLastUrl] = useState("")
-
-  async function upload() {
-    if (!file) return
-    setUploading(true)
-    try {
-      const formData = new FormData()
-      formData.append("file", file)
-      const res = await fetch("/api/cms/media", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      })
-      if (!res.ok) throw new Error("Upload failed")
-      const data = await res.json()
-      setLastUrl(data.url)
-      toast.success("Archivo subido")
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error")
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Sube imágenes o videos a almacenamiento local/S3. Se añaden a la
-        biblioteca del CMS.
-      </p>
-      <Input
-        type="file"
-        accept="image/*,video/mp4,video/webm"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-      />
-      <Button
-        className="rounded-full"
-        disabled={!file || uploading}
-        onClick={() => void upload()}
-      >
-        {uploading ? "Subiendo…" : "Subir"}
-      </Button>
-      {lastUrl && (
-        <p className="break-all text-xs text-primary">
-          URL: {lastUrl}
-        </p>
-      )}
-    </div>
-  )
-}

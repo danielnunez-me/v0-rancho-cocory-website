@@ -1,0 +1,658 @@
+"use client"
+
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
+import { toast } from "sonner"
+import type { PageContent } from "@rancho-cocory/shared"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
+
+type SectionId =
+  | "hero"
+  | "services"
+  | "experiences"
+  | "partners"
+  | "gallery"
+  | "testimonials"
+  | "faq"
+  | "contact"
+  | "navbar"
+  | "footer"
+  | "seo"
+
+const SECTIONS: { id: SectionId; label: string }[] = [
+  { id: "hero", label: "Hero" },
+  { id: "services", label: "Servicios" },
+  { id: "experiences", label: "Nosotros" },
+  { id: "partners", label: "Membresías" },
+  { id: "gallery", label: "Galería" },
+  { id: "testimonials", label: "Testimonios" },
+  { id: "faq", label: "FAQ" },
+  { id: "contact", label: "Contacto" },
+  { id: "navbar", label: "Navbar" },
+  { id: "footer", label: "Footer" },
+  { id: "seo", label: "SEO / Marca" },
+]
+
+async function patchContent(path: string, value: unknown) {
+  const res = await fetch("/api/cms/content", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, value }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || `Error ${res.status}`)
+  }
+  return res.json() as Promise<PageContent>
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  multiline,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  multiline?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </Label>
+      {multiline ? (
+        <Textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={3}
+        />
+      ) : (
+        <Input value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </div>
+  )
+}
+
+export function ContentPanel() {
+  const [content, setContent] = useState<PageContent | null>(null)
+  const [section, setSection] = useState<SectionId>("hero")
+  const [saving, setSaving] = useState(false)
+  const [draft, setDraft] = useState<any>(null)
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/cms/content", { credentials: "include" })
+    if (!res.ok) throw new Error("No se pudo cargar el contenido")
+    const data = (await res.json()) as PageContent
+    setContent(data)
+  }, [])
+
+  useEffect(() => {
+    void load().catch((e) => toast.error(e.message))
+  }, [load])
+
+  useEffect(() => {
+    if (!content) return
+    if (section === "seo") {
+      setDraft({
+        seo: { ...content.seo },
+        branding: { ...content.branding },
+        loader: { ...content.loader },
+        whatsapp: { ...content.whatsapp },
+      })
+      return
+    }
+    setDraft(structuredClone(content[section]))
+  }, [content, section])
+
+  async function save() {
+    if (!draft) return
+    setSaving(true)
+    try {
+      let updated: PageContent
+      if (section === "seo") {
+        updated = await patchContent("seo", draft.seo)
+        updated = await patchContent("branding", draft.branding)
+        updated = await patchContent("loader", draft.loader)
+        updated = await patchContent("whatsapp", draft.whatsapp)
+      } else {
+        updated = await patchContent(section, draft)
+      }
+      setContent(updated)
+      toast.success("Contenido guardado (misma fuente que el editor inline)")
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al guardar")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!content || !draft) {
+    return (
+      <p className="text-sm text-muted-foreground">Cargando contenido…</p>
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-4 text-sm text-sky-950">
+        <p className="font-semibold">Editor inline activo</p>
+        <p className="mt-1 text-sky-900/80">
+          Además de estos formularios, puedes editar el mismo contenido en vivo
+          en el sitio público (misma base de datos /{" "}
+          <code className="text-xs">pageContent</code>).
+        </p>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sky-900/90">
+          <li>Mantén la sesión Admin/Editor abierta en este panel.</li>
+          <li>
+            Abre el{" "}
+            <Link href="/" className="font-semibold underline" target="_blank">
+              sitio principal
+            </Link>{" "}
+            en otra pestaña.
+          </li>
+          <li>
+            Usa el botón flotante de edición (esquina) para textos, listas e
+            imágenes.
+          </li>
+          <li>
+            Los cambios del inline y de estos formularios se sobrescriben
+            mutuamente: guarda y recarga si editas por ambos lados.
+          </li>
+        </ol>
+      </div>
+
+      <nav className="flex gap-2 overflow-x-auto pb-1">
+        {SECTIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setSection(item.id)}
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              section === item.id
+                ? "bg-foreground text-background"
+                : "bg-sky-50 text-foreground ring-1 ring-sky-100 hover:bg-white"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="space-y-4">
+        {section === "hero" && (
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field
+              label="Tagline"
+              value={draft.tagline}
+              onChange={(v) => setDraft({ ...draft, tagline: v })}
+            />
+            <Field
+              label="Ubicación"
+              value={draft.location}
+              onChange={(v) => setDraft({ ...draft, location: v })}
+            />
+            <Field
+              label="CTA primario"
+              value={draft.ctaPrimary}
+              onChange={(v) => setDraft({ ...draft, ctaPrimary: v })}
+            />
+            <Field
+              label="CTA primario href"
+              value={draft.ctaPrimaryHref}
+              onChange={(v) => setDraft({ ...draft, ctaPrimaryHref: v })}
+            />
+            <Field
+              label="CTA secundario"
+              value={draft.ctaSecondary}
+              onChange={(v) => setDraft({ ...draft, ctaSecondary: v })}
+            />
+            <Field
+              label="CTA secundario href"
+              value={draft.ctaSecondaryHref}
+              onChange={(v) => setDraft({ ...draft, ctaSecondaryHref: v })}
+            />
+            <Field
+              label="Imagen de fondo"
+              value={draft.backgroundImage}
+              onChange={(v) => setDraft({ ...draft, backgroundImage: v })}
+            />
+          </div>
+        )}
+
+        {section === "services" && (
+          <SectionListForm
+            draft={draft}
+            setDraft={setDraft}
+            itemFields={[
+              "title",
+              "priceLabel",
+              "priceDetail",
+              "description",
+              "image",
+            ]}
+            itemLabel="Servicio / actividad"
+          />
+        )}
+
+        {section === "experiences" && (
+          <SectionListForm
+            draft={draft}
+            setDraft={setDraft}
+            itemFields={["title", "description", "icon"]}
+            itemLabel="Experiencia"
+          />
+        )}
+
+        {section === "partners" && (
+          <div className="space-y-6">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field
+                label="Eyebrow"
+                value={draft.eyebrow}
+                onChange={(v) => setDraft({ ...draft, eyebrow: v })}
+              />
+              <Field
+                label="Título"
+                value={draft.title}
+                onChange={(v) => setDraft({ ...draft, title: v })}
+              />
+              <div className="md:col-span-2">
+                <Field
+                  label="Subtítulo"
+                  value={draft.subtitle}
+                  onChange={(v) => setDraft({ ...draft, subtitle: v })}
+                  multiline
+                />
+              </div>
+            </div>
+            {(["memberships", "tourOperators"] as const).map((key) => (
+              <div
+                key={key}
+                className="space-y-3 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100"
+              >
+                <p className="text-sm font-bold capitalize">{key}</p>
+                {(
+                  [
+                    "title",
+                    "description",
+                    "ctaPrimary",
+                    "ctaPrimaryHref",
+                    "ctaSecondary",
+                    "ctaSecondaryHref",
+                  ] as const
+                ).map((field) => (
+                  <Field
+                    key={field}
+                    label={field}
+                    value={draft[key][field]}
+                    onChange={(v) =>
+                      setDraft({
+                        ...draft,
+                        [key]: { ...draft[key], [field]: v },
+                      })
+                    }
+                    multiline={field === "description"}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {section === "gallery" && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(
+              [
+                "eyebrow",
+                "title",
+                "subtitle",
+                "handle",
+                "profileBio",
+                "profileImage",
+                "instagramUrl",
+                "followLabel",
+              ] as const
+            ).map((field) => (
+              <Field
+                key={field}
+                label={field}
+                value={draft[field]}
+                onChange={(v) => setDraft({ ...draft, [field]: v })}
+                multiline={field === "subtitle" || field === "profileBio"}
+              />
+            ))}
+            <p className="md:col-span-2 text-xs text-muted-foreground">
+              Los posts de galería / archivos se gestionan en la pestaña{" "}
+              <strong>Galería / Media</strong> (almacenamiento local).
+            </p>
+          </div>
+        )}
+
+        {section === "testimonials" && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(
+              ["eyebrow", "title", "googleReviewsUrl", "viewAllLabel"] as const
+            ).map((field) => (
+              <Field
+                key={field}
+                label={field}
+                value={String(draft[field] ?? "")}
+                onChange={(v) => setDraft({ ...draft, [field]: v })}
+              />
+            ))}
+          </div>
+        )}
+
+        {section === "faq" && (
+          <SectionListForm
+            draft={draft}
+            setDraft={setDraft}
+            itemFields={["question", "answer"]}
+            itemLabel="Pregunta"
+            multilineFields={["answer"]}
+          />
+        )}
+
+        {section === "contact" && (
+          <div className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              {(
+                ["eyebrow", "title", "subtitle", "socialLabel", "mapEmbedUrl"] as const
+              ).map((field) => (
+                <Field
+                  key={field}
+                  label={field}
+                  value={draft[field]}
+                  onChange={(v) => setDraft({ ...draft, [field]: v })}
+                  multiline={field === "subtitle" || field === "mapEmbedUrl"}
+                />
+              ))}
+            </div>
+            <div className="space-y-3">
+              <p className="text-sm font-bold">Datos de contacto</p>
+              {draft.contactInfo.map((item: any, index: number) => (
+                <div
+                  key={item.id}
+                  className="grid gap-2 rounded-lg bg-sky-50/50 p-3 md:grid-cols-3"
+                >
+                  <Field
+                    label="Etiqueta"
+                    value={item.label}
+                    onChange={(v) => {
+                      const contactInfo = [...draft.contactInfo]
+                      contactInfo[index] = { ...item, label: v }
+                      setDraft({ ...draft, contactInfo })
+                    }}
+                  />
+                  <Field
+                    label="Valor"
+                    value={item.value}
+                    onChange={(v) => {
+                      const contactInfo = [...draft.contactInfo]
+                      contactInfo[index] = { ...item, value: v }
+                      setDraft({ ...draft, contactInfo })
+                    }}
+                  />
+                  <Field
+                    label="Href"
+                    value={item.href || ""}
+                    onChange={(v) => {
+                      const contactInfo = [...draft.contactInfo]
+                      contactInfo[index] = { ...item, href: v }
+                      setDraft({ ...draft, contactInfo })
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {section === "navbar" && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(
+              [
+                "address",
+                "addressHref",
+                "hours",
+                "phone",
+                "phoneHref",
+                "whatsappHref",
+                "reserveLabel",
+              ] as const
+            ).map((field) => (
+              <Field
+                key={field}
+                label={field}
+                value={draft[field]}
+                onChange={(v) => setDraft({ ...draft, [field]: v })}
+              />
+            ))}
+          </div>
+        )}
+
+        {section === "footer" && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(
+              [
+                "description",
+                "linksTitle",
+                "contactTitle",
+                "addressLine1",
+                "addressLine2",
+                "phone",
+                "phoneHref",
+                "email",
+                "emailHref",
+                "copyright",
+                "creditName",
+                "creditUrl",
+              ] as const
+            ).map((field) => (
+              <Field
+                key={field}
+                label={field}
+                value={draft[field]}
+                onChange={(v) => setDraft({ ...draft, [field]: v })}
+                multiline={field === "description"}
+              />
+            ))}
+          </div>
+        )}
+
+        {section === "seo" && (
+          <div className="space-y-6">
+            <div className="grid gap-3 md:grid-cols-2">
+              {Object.keys(draft.seo).map((field) => (
+                <Field
+                  key={field}
+                  label={`seo.${field}`}
+                  value={String(draft.seo[field] ?? "")}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      seo: { ...draft.seo, [field]: v },
+                    })
+                  }
+                  multiline={field.includes("description")}
+                />
+              ))}
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {Object.keys(draft.branding).map((field) => (
+                <Field
+                  key={field}
+                  label={`branding.${field}`}
+                  value={String(draft.branding[field] ?? "")}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      branding: { ...draft.branding, [field]: v },
+                    })
+                  }
+                />
+              ))}
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {Object.keys(draft.loader).map((field) => (
+                <Field
+                  key={field}
+                  label={`loader.${field}`}
+                  value={String(draft.loader[field] ?? "")}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      loader: { ...draft.loader, [field]: v },
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-3 border-t border-sky-100 pt-4">
+        <Button
+          className="rounded-full"
+          disabled={saving}
+          onClick={() => void save()}
+        >
+          {saving ? "Guardando…" : "Guardar sección"}
+        </Button>
+        <Button
+          variant="outline"
+          className="rounded-full"
+          onClick={() => void load().then(() => toast.message("Recargado"))}
+        >
+          Recargar desde DB
+        </Button>
+        <Button asChild variant="secondary" className="rounded-full">
+          <Link href="/" target="_blank">
+            Abrir sitio (editor inline)
+          </Link>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function SectionListForm({
+  draft,
+  setDraft,
+  itemFields,
+  itemLabel,
+  multilineFields = [],
+}: {
+  draft: any
+  setDraft: (v: any) => void
+  itemFields: string[]
+  itemLabel: string
+  multilineFields?: string[]
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field
+          label="Eyebrow"
+          value={draft.eyebrow}
+          onChange={(v) => setDraft({ ...draft, eyebrow: v })}
+        />
+        <Field
+          label="Título"
+          value={draft.title}
+          onChange={(v) => setDraft({ ...draft, title: v })}
+        />
+        <div className="md:col-span-2">
+          <Field
+            label="Subtítulo"
+            value={draft.subtitle || ""}
+            onChange={(v) => setDraft({ ...draft, subtitle: v })}
+            multiline
+          />
+        </div>
+      </div>
+
+      {draft.items?.map((item: any, index: number) => (
+        <div
+          key={item.id || index}
+          className="space-y-2 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold">
+              {itemLabel} {index + 1}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const items = draft.items.filter((_: any, i: number) => i !== index)
+                setDraft({ ...draft, items })
+              }}
+            >
+              Quitar
+            </Button>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            {itemFields.map((field) => (
+              <Field
+                key={field}
+                label={field}
+                value={String(item[field] ?? "")}
+                onChange={(v) => {
+                  const items = [...draft.items]
+                  items[index] = { ...item, [field]: v }
+                  setDraft({ ...draft, items })
+                }}
+                multiline={multilineFields.includes(field)}
+              />
+            ))}
+          </div>
+          {Array.isArray(item.includes) && (
+            <Field
+              label="Incluye (una por línea)"
+              value={item.includes.join("\n")}
+              onChange={(v) => {
+                const items = [...draft.items]
+                items[index] = {
+                  ...item,
+                  includes: v
+                    .split("\n")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                }
+                setDraft({ ...draft, items })
+              }}
+              multiline
+            />
+          )}
+        </div>
+      ))}
+
+      <Button
+        type="button"
+        variant="outline"
+        className="rounded-full"
+        onClick={() => {
+          const blank: Record<string, unknown> = {
+            id: `${itemLabel.toLowerCase()}-${Date.now()}`,
+          }
+          for (const field of itemFields) blank[field] = ""
+          if (itemFields.includes("title") && draft.items?.[0]?.includes) {
+            blank.includes = []
+          }
+          setDraft({ ...draft, items: [...(draft.items || []), blank] })
+        }}
+      >
+        Añadir {itemLabel.toLowerCase()}
+      </Button>
+    </div>
+  )
+}

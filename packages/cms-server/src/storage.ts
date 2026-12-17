@@ -171,3 +171,114 @@ export function resolveLocalUploadPath(relativePath: string): string | null {
   if (normalized.includes("..")) return null
   return path.join(getUploadDir(), normalized)
 }
+
+const MEDIA_EXTENSIONS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+  ".mp4",
+  ".webm",
+  ".svg",
+])
+
+export type LocalMediaItem = {
+  url: string
+  name: string
+  source: "uploads" | "public" | "library"
+  size?: number
+  mimeType?: string
+}
+
+async function listDirMedia(
+  dir: string,
+  urlPrefix: string,
+  source: LocalMediaItem["source"],
+): Promise<LocalMediaItem[]> {
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true })
+    const items: LocalMediaItem[] = []
+    for (const entry of entries) {
+      if (!entry.isFile()) continue
+      const ext = path.extname(entry.name).toLowerCase()
+      if (!MEDIA_EXTENSIONS.has(ext)) continue
+      const full = path.join(dir, entry.name)
+      const stat = await fs.stat(full).catch(() => null)
+      items.push({
+        url: `${urlPrefix.replace(/\/$/, "")}/${entry.name}`,
+        name: entry.name,
+        source,
+        size: stat?.size,
+      })
+    }
+    return items.sort((a, b) => a.name.localeCompare(b.name))
+  } catch {
+    return []
+  }
+}
+
+function publicImagesCandidates(): string[] {
+  return [
+    path.join(process.cwd(), "public", "images"),
+    path.join(process.cwd(), "apps", "web", "public", "images"),
+    path.resolve(process.cwd(), "../web/public/images"),
+    path.resolve(process.cwd(), "../../apps/web/public/images"),
+  ]
+}
+
+export async function listLocalMediaFiles(): Promise<LocalMediaItem[]> {
+  const uploadDir = getUploadDir()
+  const publicLists = await Promise.all(
+    publicImagesCandidates().map((dir) =>
+      listDirMedia(dir, "/images", "public"),
+    ),
+  )
+  const uploads = await listDirMedia(uploadDir, getPublicBase(), "uploads")
+
+  const byUrl = new Map<string, LocalMediaItem>()
+  for (const item of [...uploads, ...publicLists.flat()]) {
+    byUrl.set(item.url, item)
+  }
+  return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Merge local disk files into pageContent.mediaLibrary (no duplicates). */
+export async function syncLocalMediaToLibrary(): Promise<{
+  added: number
+  library: LocalMediaItem[]
+}> {
+  const { getPageContent, updatePageContent } = await import("./content")
+  const local = await listLocalMediaFiles()
+  const content = await getPageContent()
+  const existing = new Set(content.mediaLibrary.map((m) => m.url))
+  const additions = local
+    .filter((item) => !existing.has(item.url))
+    .map((item, index) => ({
+      id: `local-${Date.now()}-${index}`,
+      url: item.url,
+      name: item.name,
+      createdAt: new Date().toISOString(),
+    }))
+
+  if (additions.length > 0) {
+    await updatePageContent("mediaLibrary", [
+      ...content.mediaLibrary,
+      ...additions,
+    ])
+  }
+
+  const refreshed = await getPageContent()
+  return {
+    added: additions.length,
+    library: refreshed.mediaLibrary.map((m) => ({
+      url: m.url,
+      name: m.name,
+      source: m.url.startsWith("/uploads")
+        ? ("uploads" as const)
+        : m.url.startsWith("/images")
+          ? ("public" as const)
+          : ("library" as const),
+    })),
+  }
+}

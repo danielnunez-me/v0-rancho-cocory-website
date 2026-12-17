@@ -44,7 +44,10 @@ export {
 } from "./db"
 export {
   deleteMediaFromUrl,
+  listLocalMediaFiles,
   resolveLocalUploadPath,
+  syncLocalMediaToLibrary,
   uploadMedia,
+  type LocalMediaItem,
 } from "./storage"
 export * from "./crm"
