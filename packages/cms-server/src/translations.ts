@@ -1,9 +1,10 @@
 import {
   applyLocaleOverlay,
   getDefaultLocaleStrings,
+  stripSoftDeletedContent,
   type PageContent,
 } from "@rancho-cocory/shared"
-import { getPageContent } from "./content"
+import { getPageContent, getPublicPageContent } from "./content"
 import {
   getLocaleTranslations,
   isTranslationLocaleEnabled,
@@ -11,8 +12,11 @@ import {
 
 export async function getLocalizedPageContent(
   locale: string,
+  options?: { includeDeleted?: boolean },
 ): Promise<PageContent> {
-  const spanish = await getPageContent()
+  const spanish = options?.includeDeleted
+    ? await getPageContent()
+    : await getPublicPageContent()
 
   if (locale === "es") {
     return spanish
@@ -25,7 +29,10 @@ export async function getLocalizedPageContent(
 
   const overlay = await getLocaleTranslations(locale)
   const fallback = await getDefaultLocaleStrings(locale)
-  return applyLocaleOverlay(spanish, overlay, fallback)
+  const localized = applyLocaleOverlay(spanish, overlay, fallback)
+  return options?.includeDeleted
+    ? localized
+    : stripSoftDeletedContent(localized)
 }
 
 export {

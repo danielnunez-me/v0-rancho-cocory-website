@@ -10,3 +10,8 @@ export { getDefaultLocaleStrings } from "./i18n/get-locale-content"
 export { applyLocaleOverlay } from "./i18n/apply-locale"
 export { getUiStrings } from "./i18n/ui-strings"
 export { buildPageMetadata, getOpenGraphLocale } from "./i18n/metadata"
+export {
+  filterActive,
+  isActiveRecord,
+  stripSoftDeletedContent,
+} from "./soft-delete"

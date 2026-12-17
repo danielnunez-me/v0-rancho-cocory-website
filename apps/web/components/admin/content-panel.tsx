@@ -87,6 +87,12 @@ const EMPTY_PARTNER_CARD = {
   ctaPrimaryHref: "",
   ctaSecondary: "",
   ctaSecondaryHref: "",
+  benefits: [] as Array<{
+    id: string
+    title: string
+    description: string
+    deletedAt?: string | null
+  }>,
 }
 
 function buildSectionDraft(content: PageContent, section: SectionId) {
@@ -341,6 +347,9 @@ export function ContentPanel() {
               const card = {
                 ...EMPTY_PARTNER_CARD,
                 ...(draft[key] ?? {}),
+                benefits: Array.isArray(draft[key]?.benefits)
+                  ? draft[key].benefits
+                  : [],
               }
               return (
                 <div
@@ -371,6 +380,117 @@ export function ContentPanel() {
                       multiline={field === "description"}
                     />
                   ))}
+                  <div className="space-y-2 border-t border-sky-100 pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      Beneficios
+                    </p>
+                    {card.benefits.map((benefit: any, index: number) => {
+                      const deleted = Boolean(benefit.deletedAt)
+                      return (
+                        <div
+                          key={benefit.id || index}
+                          className={`space-y-2 rounded-lg bg-white/80 p-3 ring-1 ring-sky-50 ${
+                            deleted ? "opacity-60" : ""
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold">
+                              Beneficio {index + 1}
+                              {deleted ? " · eliminado" : ""}
+                            </p>
+                            {deleted ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="rounded-full"
+                                onClick={() => {
+                                  const benefits = [...card.benefits]
+                                  benefits[index] = {
+                                    ...benefit,
+                                    deletedAt: null,
+                                  }
+                                  setDraft({
+                                    ...draft,
+                                    [key]: { ...card, benefits },
+                                  })
+                                }}
+                              >
+                                Restaurar
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  const benefits = [...card.benefits]
+                                  benefits[index] = {
+                                    ...benefit,
+                                    deletedAt: new Date().toISOString(),
+                                  }
+                                  setDraft({
+                                    ...draft,
+                                    [key]: { ...card, benefits },
+                                  })
+                                }}
+                              >
+                                Eliminar
+                              </Button>
+                            )}
+                          </div>
+                          <Field
+                            label="Título"
+                            value={benefit.title || ""}
+                            onChange={(v) => {
+                              const benefits = [...card.benefits]
+                              benefits[index] = { ...benefit, title: v }
+                              setDraft({
+                                ...draft,
+                                [key]: { ...card, benefits },
+                              })
+                            }}
+                          />
+                          <Field
+                            label="Descripción"
+                            value={benefit.description || ""}
+                            onChange={(v) => {
+                              const benefits = [...card.benefits]
+                              benefits[index] = { ...benefit, description: v }
+                              setDraft({
+                                ...draft,
+                                [key]: { ...card, benefits },
+                              })
+                            }}
+                            multiline
+                          />
+                        </div>
+                      )
+                    })}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => {
+                        const benefits = [
+                          ...card.benefits,
+                          {
+                            id: `ben-${Date.now()}`,
+                            title: "",
+                            description: "",
+                            deletedAt: null,
+                          },
+                        ]
+                        setDraft({
+                          ...draft,
+                          [key]: { ...card, benefits },
+                        })
+                      }}
+                    >
+                      Añadir beneficio
+                    </Button>
+                  </div>
                 </div>
               )
             })}
@@ -663,23 +783,46 @@ function SectionListForm({
       {draft.items?.map((item: any, index: number) => (
         <div
           key={item.id || index}
-          className="space-y-2 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100"
+          className={`space-y-2 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100 ${
+            item.deletedAt ? "opacity-60" : ""
+          }`}
         >
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold">
               {itemLabel} {index + 1}
+              {item.deletedAt ? " · eliminado" : ""}
             </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                const items = draft.items.filter((_: any, i: number) => i !== index)
-                setDraft({ ...draft, items })
-              }}
-            >
-              Quitar
-            </Button>
+            {item.deletedAt ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => {
+                  const items = [...draft.items]
+                  items[index] = { ...item, deletedAt: null }
+                  setDraft({ ...draft, items })
+                }}
+              >
+                Restaurar
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  const items = [...draft.items]
+                  items[index] = {
+                    ...item,
+                    deletedAt: new Date().toISOString(),
+                  }
+                  setDraft({ ...draft, items })
+                }}
+              >
+                Eliminar
+              </Button>
+            )}
           </div>
           <div className="grid gap-2 md:grid-cols-2">
             {itemFields.map((field) => (

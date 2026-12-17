@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import {
   createReservation,
   listReservations,
+  restoreReservation,
+  softDeleteReservation,
   updateReservation,
 } from "@rancho-cocory/cms-server"
 import { getStaffUser } from "@/lib/admin-auth"
@@ -21,10 +23,12 @@ export async function GET(request: Request) {
     | "NO_SHOW"
     | null
   const q = searchParams.get("q") ?? undefined
+  const includeDeleted = searchParams.get("includeDeleted") === "1"
 
   const reservations = await listReservations({
     status: status ?? undefined,
     q,
+    includeDeleted,
   })
 
   return NextResponse.json({ reservations })
@@ -66,6 +70,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Missing id" }, { status: 400 })
   }
 
+  if (body.action === "restore") {
+    const reservation = await restoreReservation(body.id)
+    return NextResponse.json({ reservation })
+  }
+
   const reservation = await updateReservation(body.id, {
     status: body.status,
     date: body.date ? new Date(body.date) : undefined,
@@ -79,4 +88,19 @@ export async function PATCH(request: Request) {
   })
 
   return NextResponse.json({ reservation })
+}
+
+export async function DELETE(request: Request) {
+  const staff = await getStaffUser()
+  if (!staff) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const id = new URL(request.url).searchParams.get("id")
+  if (!id) {
+    return NextResponse.json({ error: "Missing id" }, { status: 400 })
+  }
+
+  await softDeleteReservation(id)
+  return NextResponse.json({ ok: true })
 }

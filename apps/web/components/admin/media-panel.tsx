@@ -16,6 +16,7 @@ type LibraryItem = {
   id: string
   url: string
   name: string
+  deletedAt?: string | null
 }
 
 export function MediaPanel() {
@@ -25,6 +26,7 @@ export function MediaPanel() {
   const [uploading, setUploading] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
+  const [showDeleted, setShowDeleted] = useState(false)
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/media", { credentials: "include" })
@@ -91,12 +93,35 @@ export function MediaPanel() {
       toast.error("No se pudo eliminar")
       return
     }
-    toast.success("Quitado de la biblioteca")
+    toast.success("Movido a eliminados (soft delete)")
+    await load()
+  }
+
+  async function restoreLibraryItem(id: string) {
+    const res = await fetch("/api/cms/media", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "restore", id }),
+    })
+    if (!res.ok) {
+      toast.error("No se pudo restaurar")
+      return
+    }
+    toast.success("Restaurado")
     await load()
   }
 
   const q = filter.trim().toLowerCase()
   const visibleLocal = local.filter(
+    (item) =>
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.url.toLowerCase().includes(q),
+  )
+  const activeLibrary = library.filter((item) => !item.deletedAt)
+  const deletedLibrary = library.filter((item) => Boolean(item.deletedAt))
+  const visibleLibrary = (showDeleted ? deletedLibrary : activeLibrary).filter(
     (item) =>
       !q ||
       item.name.toLowerCase().includes(q) ||
@@ -211,11 +236,25 @@ export function MediaPanel() {
       </div>
 
       <div>
-        <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          Biblioteca CMS ({library.length})
-        </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+            Biblioteca CMS (
+            {showDeleted ? deletedLibrary.length : activeLibrary.length})
+          </h3>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setShowDeleted((v) => !v)}
+          >
+            {showDeleted
+              ? "Ver activos"
+              : `Eliminados (${deletedLibrary.length})`}
+          </Button>
+        </div>
         <ul className="divide-y divide-sky-50 overflow-hidden rounded-xl ring-1 ring-sky-100">
-          {library.map((item) => (
+          {visibleLibrary.map((item) => (
             <li
               key={item.id}
               className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
@@ -231,18 +270,31 @@ export function MediaPanel() {
                 {item.name}{" "}
                 <span className="text-xs text-muted-foreground">{item.url}</span>
               </button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => void removeFromLibrary(item.id)}
-              >
-                Quitar
-              </Button>
+              {item.deletedAt ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => void restoreLibraryItem(item.id)}
+                >
+                  Restaurar
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void removeFromLibrary(item.id)}
+                >
+                  Eliminar
+                </Button>
+              )}
             </li>
           ))}
-          {library.length === 0 && (
+          {visibleLibrary.length === 0 && (
             <li className="px-3 py-4 text-sm text-muted-foreground">
-              Biblioteca vacía — sincroniza o sube archivos.
+              {showDeleted
+                ? "No hay archivos eliminados."
+                : "Biblioteca vacía — sincroniza o sube archivos."}
             </li>
           )}
         </ul>

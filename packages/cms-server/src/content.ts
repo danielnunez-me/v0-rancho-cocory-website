@@ -2,11 +2,38 @@ import {
   defaultPageContent,
   mergeWithDefaults,
   pageContentSchema,
+  stripSoftDeletedContent,
   type PageContent,
 } from "@rancho-cocory/shared"
 import { getPrisma } from "./db"
 
 const PAGE_CONTENT_ID = "main"
+const AFFILIATES_HREF = "#aliados"
+
+function ensureAffiliatesNavLink(content: PageContent): PageContent {
+  const links = content.navbar.navLinks
+  if (links.some((link) => link.href === AFFILIATES_HREF)) {
+    return content
+  }
+
+  const experienceIdx = links.findIndex((link) => link.href === "#experiencias")
+  const insertAt = experienceIdx >= 0 ? experienceIdx + 1 : Math.min(3, links.length)
+  const next = [...links]
+  next.splice(insertAt, 0, { label: "Afiliados", href: AFFILIATES_HREF })
+
+  return {
+    ...content,
+    navbar: {
+      ...content.navbar,
+      navLinks: next,
+    },
+  }
+}
+
+function normalizeContent(data: unknown): PageContent {
+  const merged = pageContentSchema.parse(mergeWithDefaults(data))
+  return ensureAffiliatesNavLink(merged)
+}
 
 export async function getPageContent(): Promise<PageContent> {
   const row = await getPrisma().pageContent.findUnique({
@@ -17,7 +44,12 @@ export async function getPageContent(): Promise<PageContent> {
     throw new Error("Page content not found")
   }
 
-  return pageContentSchema.parse(mergeWithDefaults(row.data))
+  return normalizeContent(row.data)
+}
+
+/** Public site payload — soft-deleted CMS list items are hidden. */
+export async function getPublicPageContent(): Promise<PageContent> {
+  return stripSoftDeletedContent(await getPageContent())
 }
 
 export async function updatePageContent(
@@ -63,6 +95,14 @@ export async function ensurePageContentInitialized(): Promise<{
   })
 
   if (existing) {
+    const rawNav = (existing.data as { navbar?: { navLinks?: { href?: string }[] } })
+      ?.navbar?.navLinks
+    const needsAffiliates =
+      !Array.isArray(rawNav) ||
+      !rawNav.some((link) => link.href === AFFILIATES_HREF)
+    if (needsAffiliates) {
+      await replacePageContent(normalizeContent(existing.data))
+    }
     return { seeded: false }
   }
 

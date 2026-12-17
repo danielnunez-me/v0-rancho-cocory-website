@@ -4,6 +4,7 @@ import {
   deleteMediaFromUrl,
   getPageContent,
   getSessionUser,
+  restoreMediaFromUrl,
   SESSION_COOKIE,
   STAFF_ROLES,
   updatePageContent,
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
       url,
       name: file.name,
       createdAt: new Date().toISOString(),
+      deletedAt: null,
     }
 
     const updated = await updatePageContent("mediaLibrary", [
@@ -101,14 +103,49 @@ export async function DELETE(request: Request) {
       await deleteMediaFromUrl(asset.url)
     }
 
+    const deletedAt = new Date().toISOString()
     const updated = await updatePageContent(
       "mediaLibrary",
-      content.mediaLibrary.filter((item) => item.id !== assetId),
+      content.mediaLibrary.map((item) =>
+        item.id === assetId ? { ...item, deletedAt } : item,
+      ),
     )
 
     return NextResponse.json({ content: updated })
   } catch (error) {
     console.error("Media delete failed:", error)
     return NextResponse.json({ error: "Delete failed" }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!(await requireAuth())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  try {
+    const body = await request.json()
+    if (body.action !== "restore" || !body.id) {
+      return NextResponse.json({ error: "Invalid restore request" }, { status: 400 })
+    }
+
+    const content = await getPageContent()
+    const asset = content.mediaLibrary.find((item) => item.id === body.id)
+    if (!asset) {
+      return NextResponse.json({ error: "Asset not found" }, { status: 404 })
+    }
+
+    await restoreMediaFromUrl(asset.url)
+    const updated = await updatePageContent(
+      "mediaLibrary",
+      content.mediaLibrary.map((item) =>
+        item.id === body.id ? { ...item, deletedAt: null } : item,
+      ),
+    )
+
+    return NextResponse.json({ content: updated })
+  } catch (error) {
+    console.error("Media restore failed:", error)
+    return NextResponse.json({ error: "Restore failed" }, { status: 500 })
   }
 }

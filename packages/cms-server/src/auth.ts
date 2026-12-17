@@ -55,7 +55,7 @@ export async function authenticateUser(
     where: { email: email.toLowerCase().trim() },
   })
 
-  if (!user) return null
+  if (!user || user.deletedAt) return null
   if (user.status === "SUSPENDED") return null
 
   const ok = await verifyPasswordAgainstHash(password, user.passwordHash)
@@ -110,6 +110,7 @@ export async function getSessionUser(
     return null
   }
 
+  if (session.user.deletedAt) return null
   if (session.user.status === "SUSPENDED") return null
 
   return {

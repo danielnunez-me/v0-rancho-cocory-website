@@ -96,12 +96,14 @@ export interface LocaleStrings {
       description?: string
       ctaPrimary?: string
       ctaSecondary?: string
+      benefits?: Array<{ id?: string; title?: string; description?: string }>
     }
     tourOperators?: {
       title?: string
       description?: string
       ctaPrimary?: string
       ctaSecondary?: string
+      benefits?: Array<{ id?: string; title?: string; description?: string }>
     }
   }
   gallery?: {

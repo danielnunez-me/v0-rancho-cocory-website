@@ -25,8 +25,12 @@ export async function GET(request: Request) {
     const url = new URL(request.url)
     const langParam = url.searchParams.get(LOCALE_PARAM)
     const hasEditKey = url.searchParams.has("edit_key")
+    const cookieStore = await cookies()
+    const token = cookieStore.get(SESSION_COOKIE)?.value
+    const user = await getSessionUser(token)
+    const isStaff = Boolean(user && STAFF_ROLES.includes(user.role))
 
-    if (hasEditKey) {
+    if (hasEditKey || isStaff) {
       const content = await getPageContent()
       return NextResponse.json(content, {
         headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },

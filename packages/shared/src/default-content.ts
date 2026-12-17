@@ -104,6 +104,7 @@ export const defaultPageContent: PageContent = {
       { label: "Inicio", href: "#inicio" },
       { label: "Actividades", href: "#actividades" },
       { label: "Experiencias", href: "#experiencias" },
+      { label: "Afiliados", href: "#aliados" },
       { label: "Galeria", href: "#galeria" },
       { label: "FAQ", href: "#faq" },
       { label: "Contacto", href: "#contacto" },
@@ -259,6 +260,28 @@ export const defaultPageContent: PageContent = {
       ctaPrimaryHref: "/mi-cuenta/registro",
       ctaSecondary: "Iniciar sesión",
       ctaSecondaryHref: "/mi-cuenta",
+      benefits: [
+        {
+          id: "m-ben-1",
+          title: "Descuento en entrada",
+          description: "Tarifa preferencial todo el año en pasadía.",
+        },
+        {
+          id: "m-ben-2",
+          title: "Acceso prioritario",
+          description: "Ingreso preferente en temporada alta y eventos.",
+        },
+        {
+          id: "m-ben-3",
+          title: "ID de miembro",
+          description: "Código QR e historial de visitas en tu cuenta.",
+        },
+        {
+          id: "m-ben-4",
+          title: "Invitados",
+          description: "Hasta 2 acompañantes con tarifa especial.",
+        },
+      ],
     },
     tourOperators: {
       title: "Tour Operadores",
@@ -268,6 +291,28 @@ export const defaultPageContent: PageContent = {
       ctaPrimaryHref: "/portal/registro",
       ctaSecondary: "Acceder al portal",
       ctaSecondaryHref: "/portal",
+      benefits: [
+        {
+          id: "t-ben-1",
+          title: "Tarifas netas",
+          description: "Precios de agencia claros y actualizados.",
+        },
+        {
+          id: "t-ben-2",
+          title: "Comisión transparente",
+          description: "Porcentaje acordado visible en tu portal.",
+        },
+        {
+          id: "t-ben-3",
+          title: "Reserva grupal rápida",
+          description: "Crea grupos y confirma disponibilidad en minutos.",
+        },
+        {
+          id: "t-ben-4",
+          title: "Historial y facturación",
+          description: "Consulta reservas y montos desde el portal.",
+        },
+      ],
     },
   },
   gallery: {

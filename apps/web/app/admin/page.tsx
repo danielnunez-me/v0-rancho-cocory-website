@@ -226,15 +226,21 @@ function CrmPanel() {
   const [q, setQ] = useState("")
   const [selected, setSelected] = useState<any | null>(null)
   const [notes, setNotes] = useState("")
+  const [showDeleted, setShowDeleted] = useState(false)
 
   const load = useCallback(async () => {
     const params = new URLSearchParams()
     if (role) params.set("role", role)
     if (status) params.set("status", status)
     if (q) params.set("q", q)
+    if (showDeleted) params.set("includeDeleted", "1")
     const data = await api<{ users: any[] }>(`/api/admin/crm?${params}`)
-    setUsers(data.users)
-  }, [q, role, status])
+    setUsers(
+      showDeleted
+        ? data.users.filter((u) => Boolean(u.deletedAt))
+        : data.users.filter((u) => !u.deletedAt),
+    )
+  }, [q, role, showDeleted, status])
 
   useEffect(() => {
     void load().catch((e) => toast.error(e.message))
@@ -302,6 +308,15 @@ function CrmPanel() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setShowDeleted((v) => !v)}
+          >
+            {showDeleted ? "Ver activos" : "Eliminados"}
+          </Button>
         </div>
 
         <ul className="divide-y divide-sky-50 overflow-hidden rounded-xl ring-1 ring-sky-100">
@@ -321,6 +336,7 @@ function CrmPanel() {
                     {u.tourOperator?.agencyName
                       ? ` · ${u.tourOperator.agencyName}`
                       : ""}
+                    {u.deletedAt ? " · eliminado" : ""}
                   </p>
                   <p className="text-xs text-muted-foreground">{u.email}</p>
                   {u.membership?.memberCode && (
@@ -419,6 +435,51 @@ function CrmPanel() {
             <Button className="w-full rounded-full" onClick={() => void saveSelected()}>
               Guardar
             </Button>
+            {selected.deletedAt ? (
+              <Button
+                variant="outline"
+                className="w-full rounded-full"
+                onClick={() =>
+                  void api("/api/admin/crm", {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                      id: selected.id,
+                      action: "restore",
+                    }),
+                  })
+                    .then(async () => {
+                      toast.success("Restaurado")
+                      setShowDeleted(false)
+                      await load()
+                    })
+                    .catch((e) =>
+                      toast.error(e instanceof Error ? e.message : "Error"),
+                    )
+                }
+              >
+                Restaurar
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                className="w-full rounded-full text-red-700"
+                onClick={() =>
+                  void api(`/api/admin/crm?id=${selected.id}`, {
+                    method: "DELETE",
+                  })
+                    .then(async () => {
+                      toast.success("Archivado (soft delete)")
+                      setSelected(null)
+                      await load()
+                    })
+                    .catch((e) =>
+                      toast.error(e instanceof Error ? e.message : "Error"),
+                    )
+                }
+              >
+                Eliminar
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -429,6 +490,7 @@ function CrmPanel() {
 function ReservationsPanel() {
   const [items, setItems] = useState<any[]>([])
   const [status, setStatus] = useState("")
+  const [showDeleted, setShowDeleted] = useState(false)
   const [form, setForm] = useState({
     guestName: "",
     guestPhone: "",
@@ -440,11 +502,16 @@ function ReservationsPanel() {
   const load = useCallback(async () => {
     const params = new URLSearchParams()
     if (status) params.set("status", status)
+    if (showDeleted) params.set("includeDeleted", "1")
     const data = await api<{ reservations: any[] }>(
       `/api/admin/reservations?${params}`,
     )
-    setItems(data.reservations)
-  }, [status])
+    setItems(
+      showDeleted
+        ? data.reservations.filter((r) => Boolean(r.deletedAt))
+        : data.reservations.filter((r) => !r.deletedAt),
+    )
+  }, [showDeleted, status])
 
   useEffect(() => {
     void load().catch((e) => toast.error(e.message))
@@ -483,6 +550,22 @@ function ReservationsPanel() {
     await load()
   }
 
+  async function removeReservation(id: string) {
+    await api(`/api/admin/reservations?id=${id}`, { method: "DELETE" })
+    toast.success("Reserva archivada")
+    await load()
+  }
+
+  async function restoreReservation(id: string) {
+    await api("/api/admin/reservations", {
+      method: "PATCH",
+      body: JSON.stringify({ id, action: "restore" }),
+    })
+    toast.success("Reserva restaurada")
+    setShowDeleted(false)
+    await load()
+  }
+
   return (
     <div className="space-y-6">
       <form
@@ -516,22 +599,33 @@ function ReservationsPanel() {
         </Button>
       </form>
 
-      <div className="mb-3 max-w-xs">
-        <Select
-          value={status || "ALL"}
-          onValueChange={(v) => setStatus(v === "ALL" ? "" : v)}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="max-w-xs flex-1">
+          <Select
+            value={status || "ALL"}
+            onValueChange={(v) => setStatus(v === "ALL" ? "" : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filtrar estado" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Todas</SelectItem>
+              <SelectItem value="PENDING">PENDING</SelectItem>
+              <SelectItem value="CONFIRMED">CONFIRMED</SelectItem>
+              <SelectItem value="CANCELLED">CANCELLED</SelectItem>
+              <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => setShowDeleted((v) => !v)}
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Filtrar estado" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todas</SelectItem>
-            <SelectItem value="PENDING">PENDING</SelectItem>
-            <SelectItem value="CONFIRMED">CONFIRMED</SelectItem>
-            <SelectItem value="CANCELLED">CANCELLED</SelectItem>
-            <SelectItem value="COMPLETED">COMPLETED</SelectItem>
-          </SelectContent>
-        </Select>
+          {showDeleted ? "Ver activas" : "Eliminadas"}
+        </Button>
       </div>
 
       <ul className="divide-y divide-sky-50 overflow-hidden rounded-xl ring-1 ring-sky-100">
@@ -541,7 +635,10 @@ function ReservationsPanel() {
             className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
-              <p className="font-semibold">{r.guestName}</p>
+              <p className="font-semibold">
+                {r.guestName}
+                {r.deletedAt ? " · eliminada" : ""}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {new Date(r.date).toLocaleString("es-DO")} · {r.partySize} pax
                 {r.activity ? ` · ${r.activity}` : ""}
@@ -551,20 +648,42 @@ function ReservationsPanel() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => void setResStatus(r.id, s)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    r.status === s
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-sky-50 text-sky-900"
-                  }`}
+              {r.deletedAt ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => void restoreReservation(r.id)}
                 >
-                  {s}
-                </button>
-              ))}
+                  Restaurar
+                </Button>
+              ) : (
+                <>
+                  {["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].map(
+                    (s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => void setResStatus(r.id, s)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          r.status === s
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-sky-50 text-sky-900"
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ),
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void removeReservation(r.id)}
+                  >
+                    Eliminar
+                  </Button>
+                </>
+              )}
             </div>
           </li>
         ))}
@@ -575,11 +694,18 @@ function ReservationsPanel() {
 
 function MessagesPanel() {
   const [messages, setMessages] = useState<any[]>([])
+  const [showDeleted, setShowDeleted] = useState(false)
 
   const load = useCallback(async () => {
-    const data = await api<{ messages: any[] }>("/api/admin/messages")
-    setMessages(data.messages)
-  }, [])
+    const data = await api<{ messages: any[] }>(
+      `/api/admin/messages?includeDeleted=1`,
+    )
+    setMessages(
+      showDeleted
+        ? data.messages.filter((m) => Boolean(m.deletedAt))
+        : data.messages.filter((m) => !m.deletedAt),
+    )
+  }, [showDeleted])
 
   useEffect(() => {
     void load().catch((e) => toast.error(e.message))
@@ -593,50 +719,105 @@ function MessagesPanel() {
     await load()
   }
 
+  async function removeMessage(id: string) {
+    await api(`/api/admin/messages?id=${id}`, { method: "DELETE" })
+    toast.success("Mensaje archivado")
+    await load()
+  }
+
+  async function restoreMessage(id: string) {
+    await api("/api/admin/messages", {
+      method: "PATCH",
+      body: JSON.stringify({ id, action: "restore" }),
+    })
+    toast.success("Mensaje restaurado")
+    setShowDeleted(false)
+    await load()
+  }
+
   return (
-    <ul className="space-y-3">
-      {messages.map((m) => (
-        <li
-          key={m.id}
-          className={`rounded-xl p-4 ring-1 ring-sky-100 ${
-            m.readAt ? "bg-white" : "bg-amber-50/70"
-          }`}
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => setShowDeleted((v) => !v)}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-semibold">
-                {m.name}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  {m.email}
-                </span>
-              </p>
-              <p className="mt-1 text-sm whitespace-pre-wrap">{m.body}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {new Date(m.createdAt).toLocaleString("es-DO")}
-              </p>
+          {showDeleted ? "Ver activos" : "Eliminados"}
+        </Button>
+      </div>
+      <ul className="space-y-3">
+        {messages.map((m) => (
+          <li
+            key={m.id}
+            className={`rounded-xl p-4 ring-1 ring-sky-100 ${
+              m.readAt ? "bg-white" : "bg-amber-50/70"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">
+                  {m.name}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {m.email}
+                  </span>
+                  {m.deletedAt ? " · eliminado" : ""}
+                </p>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{m.body}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {new Date(m.createdAt).toLocaleString("es-DO")}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                {m.deletedAt ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={() => void restoreMessage(m.id)}
+                  >
+                    Restaurar
+                  </Button>
+                ) : (
+                  <>
+                    {!m.readAt && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full"
+                        onClick={() => void markRead(m.id)}
+                      >
+                        Marcar leído
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void removeMessage(m.id)}
+                    >
+                      Eliminar
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-            {!m.readAt && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="rounded-full"
-                onClick={() => void markRead(m.id)}
-              >
-                Marcar leído
-              </Button>
-            )}
-          </div>
-        </li>
-      ))}
-      {messages.length === 0 && (
-        <li className="text-sm text-muted-foreground">Sin mensajes</li>
-      )}
-    </ul>
+          </li>
+        ))}
+        {messages.length === 0 && (
+          <li className="text-sm text-muted-foreground">
+            {showDeleted ? "Sin mensajes eliminados" : "Sin mensajes"}
+          </li>
+        )}
+      </ul>
+    </div>
   )
 }
 
 function NoticesPanel() {
   const [notices, setNotices] = useState<any[]>([])
+  const [showDeleted, setShowDeleted] = useState(false)
   const [form, setForm] = useState({
     title: "",
     body: "",
@@ -644,7 +825,9 @@ function NoticesPanel() {
   })
 
   const load = useCallback(async () => {
-    const data = await api<{ notices: any[] }>("/api/admin/notices")
+    const data = await api<{ notices: any[] }>(
+      `/api/admin/notices?includeDeleted=1`,
+    )
     setNotices(data.notices)
   }, [])
 
@@ -665,8 +848,22 @@ function NoticesPanel() {
 
   async function remove(id: string) {
     await api(`/api/admin/notices?id=${id}`, { method: "DELETE" })
+    toast.success("Aviso archivado")
     await load()
   }
+
+  async function restore(id: string) {
+    await api("/api/admin/notices", {
+      method: "PATCH",
+      body: JSON.stringify({ action: "restore", id }),
+    })
+    toast.success("Aviso restaurado")
+    await load()
+  }
+
+  const visible = notices.filter((n) =>
+    showDeleted ? Boolean(n.deletedAt) : !n.deletedAt,
+  )
 
   return (
     <div className="space-y-6">
@@ -698,8 +895,20 @@ function NoticesPanel() {
         </Button>
       </form>
 
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => setShowDeleted((v) => !v)}
+        >
+          {showDeleted ? "Ver activos" : "Ver eliminados"}
+        </Button>
+      </div>
+
       <ul className="space-y-2">
-        {notices.map((n) => (
+        {visible.map((n) => (
           <li
             key={n.id}
             className="flex items-start justify-between gap-3 rounded-xl bg-white p-4 ring-1 ring-sky-100"
@@ -708,18 +917,35 @@ function NoticesPanel() {
               <p className="font-semibold">
                 {n.title}
                 {n.isHoliday ? " · Feriado" : ""}
+                {n.deletedAt ? " · eliminado" : ""}
               </p>
               <p className="text-sm text-muted-foreground">{n.body}</p>
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void remove(n.id)}
-            >
-              Eliminar
-            </Button>
+            {n.deletedAt ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => void restore(n.id)}
+              >
+                Restaurar
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void remove(n.id)}
+              >
+                Eliminar
+              </Button>
+            )}
           </li>
         ))}
+        {visible.length === 0 && (
+          <li className="text-sm text-muted-foreground">
+            {showDeleted ? "Sin avisos eliminados" : "Sin avisos"}
+          </li>
+        )}
       </ul>
     </div>
   )

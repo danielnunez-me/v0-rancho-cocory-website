@@ -20,6 +20,7 @@ export { getCached, getCacheMeta, isCacheFresh, setCache } from "./cache"
 export {
   ensurePageContentInitialized,
   getPageContent,
+  getPublicPageContent,
   replacePageContent,
   seedPageContent,
   updatePageContent,
@@ -46,6 +47,7 @@ export {
   deleteMediaFromUrl,
   listLocalMediaFiles,
   resolveLocalUploadPath,
+  restoreMediaFromUrl,
   syncLocalMediaToLibrary,
   uploadMedia,
   type LocalMediaItem,

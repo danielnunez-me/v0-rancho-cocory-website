@@ -38,7 +38,7 @@ export async function getPageContent(
     const { unstable_noStore } = await import("next/cache")
     unstable_noStore()
 
-    if (options?.editKey || locale === "es") {
+    if (options?.editKey) {
       const { getPageContent: loadContent } = await import(
         "@rancho-cocory/cms-server"
       )

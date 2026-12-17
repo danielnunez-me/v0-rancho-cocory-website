@@ -32,8 +32,10 @@ export async function listCrmUsers(filters?: {
   role?: Role
   status?: AccountStatus
   q?: string
+  includeDeleted?: boolean
 }) {
   const where: Prisma.UserWhereInput = {}
+  if (!filters?.includeDeleted) where.deletedAt = null
   if (filters?.role) where.role = filters.role
   if (filters?.status) where.status = filters.status
   if (filters?.q) {
@@ -56,16 +58,39 @@ export async function listCrmUsers(filters?: {
       role: true,
       status: true,
       notes: true,
+      deletedAt: true,
       createdAt: true,
       updatedAt: true,
       membership: {
         include: { visits: { orderBy: { visitedAt: "desc" }, take: 10 } },
       },
       tourOperator: true,
-      reservations: { orderBy: { date: "desc" }, take: 20 },
-      payments: { orderBy: { createdAt: "desc" }, take: 20 },
+      reservations: {
+        where: { deletedAt: null },
+        orderBy: { date: "desc" },
+        take: 20,
+      },
+      payments: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      },
     },
     orderBy: { updatedAt: "desc" },
+  })
+}
+
+export async function softDeleteCrmUser(id: string) {
+  return getPrisma().user.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
+}
+
+export async function restoreCrmUser(id: string) {
+  return getPrisma().user.update({
+    where: { id },
+    data: { deletedAt: null },
   })
 }
 
@@ -236,6 +261,7 @@ export async function listReservations(filters?: {
   from?: Date
   to?: Date
   q?: string
+  includeDeleted?: boolean
 }) {
   const where: Prisma.ReservationWhereInput = {}
   if (filters?.status) where.status = filters.status
@@ -251,6 +277,10 @@ export async function listReservations(filters?: {
       { guestPhone: { contains: filters.q, mode: "insensitive" } },
       { activity: { contains: filters.q, mode: "insensitive" } },
     ]
+  }
+
+  if (!filters?.includeDeleted) {
+    where.deletedAt = null
   }
 
   return getPrisma().reservation.findMany({
@@ -312,9 +342,30 @@ export async function updateReservation(
   return getPrisma().reservation.update({ where: { id }, data })
 }
 
-export async function listMessages(unreadOnly = false) {
+export async function softDeleteReservation(id: string) {
+  return getPrisma().reservation.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
+}
+
+export async function restoreReservation(id: string) {
+  return getPrisma().reservation.update({
+    where: { id },
+    data: { deletedAt: null },
+  })
+}
+
+export async function listMessages(
+  unreadOnly = false,
+  options?: { includeDeleted?: boolean },
+) {
+  const where: Prisma.ContactMessageWhereInput = {}
+  if (!options?.includeDeleted) where.deletedAt = null
+  if (unreadOnly) where.readAt = null
+
   return getPrisma().contactMessage.findMany({
-    where: unreadOnly ? { readAt: null } : undefined,
+    where,
     orderBy: { createdAt: "desc" },
   })
 }
@@ -336,8 +387,39 @@ export async function markMessageRead(id: string) {
   })
 }
 
-export async function listNotices() {
-  return getPrisma().siteNotice.findMany({ orderBy: { updatedAt: "desc" } })
+export async function softDeleteMessage(id: string) {
+  return getPrisma().contactMessage.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
+}
+
+export async function restoreMessage(id: string) {
+  return getPrisma().contactMessage.update({
+    where: { id },
+    data: { deletedAt: null },
+  })
+}
+
+export async function listNotices(options?: { includeDeleted?: boolean }) {
+  return getPrisma().siteNotice.findMany({
+    where: options?.includeDeleted ? undefined : { deletedAt: null },
+    orderBy: { updatedAt: "desc" },
+  })
+}
+
+export async function listActiveNotices(now = new Date()) {
+  return getPrisma().siteNotice.findMany({
+    where: {
+      deletedAt: null,
+      active: true,
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+      ],
+    },
+    orderBy: { updatedAt: "desc" },
+  })
 }
 
 export async function upsertNotice(input: {
@@ -376,7 +458,17 @@ export async function upsertNotice(input: {
 }
 
 export async function deleteNotice(id: string) {
-  return getPrisma().siteNotice.delete({ where: { id } })
+  return getPrisma().siteNotice.update({
+    where: { id },
+    data: { deletedAt: new Date(), active: false },
+  })
+}
+
+export async function restoreNotice(id: string) {
+  return getPrisma().siteNotice.update({
+    where: { id },
+    data: { deletedAt: null },
+  })
 }
 
 export async function createPayment(input: {

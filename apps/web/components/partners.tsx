@@ -5,6 +5,46 @@ import { IdCard, Bus } from "lucide-react"
 import { EditableText } from "@/components/editor/editor-mode"
 import { EditableSection } from "@/components/editor/editable-section"
 import { useContent } from "@/components/content-provider"
+import { filterActive, type PartnersBenefit } from "@rancho-cocory/shared"
+
+function BenefitsGrid({
+  benefits,
+  pathPrefix,
+}: {
+  benefits: PartnersBenefit[]
+  pathPrefix: string
+}) {
+  const visible = benefits
+    .map((benefit, index) => ({ benefit, index }))
+    .filter(({ benefit }) => filterActive([benefit]).length > 0)
+
+  if (visible.length === 0) return null
+
+  return (
+    <ul className="mb-8 grid gap-3 sm:grid-cols-2">
+      {visible.map(({ benefit, index }) => (
+        <li
+          key={benefit.id}
+          className="rounded-xl bg-white/60 px-4 py-3 ring-1 ring-foreground/5"
+        >
+          <p className="text-sm font-bold text-foreground">
+            <EditableText
+              path={`${pathPrefix}.benefits.${index}.title`}
+              value={benefit.title}
+            />
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <EditableText
+              path={`${pathPrefix}.benefits.${index}.description`}
+              value={benefit.description}
+              multiline
+            />
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export function Partners() {
   const { content } = useContent()
@@ -41,12 +81,16 @@ export function Partners() {
                 value={partners.memberships.title}
               />
             </h3>
-            <p className="mb-8 text-muted-foreground">
+            <p className="mb-6 text-muted-foreground">
               <EditableText
                 path="partners.memberships.description"
                 value={partners.memberships.description}
               />
             </p>
+            <BenefitsGrid
+              benefits={partners.memberships.benefits ?? []}
+              pathPrefix="partners.memberships"
+            />
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 href={partners.memberships.ctaPrimaryHref}
@@ -79,12 +123,16 @@ export function Partners() {
                 value={partners.tourOperators.title}
               />
             </h3>
-            <p className="mb-8 text-muted-foreground">
+            <p className="mb-6 text-muted-foreground">
               <EditableText
                 path="partners.tourOperators.description"
                 value={partners.tourOperators.description}
               />
             </p>
+            <BenefitsGrid
+              benefits={partners.tourOperators.benefits ?? []}
+              pathPrefix="partners.tourOperators"
+            />
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 href={partners.tourOperators.ctaPrimaryHref}

@@ -20,6 +20,7 @@ export async function GET() {
   return NextResponse.json({
     local,
     library: content.mediaLibrary,
+    deleted: content.mediaLibrary.filter((item) => Boolean(item.deletedAt)),
   })
 }
 

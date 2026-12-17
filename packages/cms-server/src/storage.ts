@@ -122,45 +122,33 @@ export async function uploadMedia(
   return uploadLocal(buffer, filename, contentType)
 }
 
+/** Soft-delete media metadata. Files stay on disk/S3 so restore can bring them back. */
 export async function deleteMediaFromUrl(url: string): Promise<void> {
-  const driver = getDriver()
+  const now = new Date()
+  const prisma = getPrisma()
+  const updated = await prisma.mediaFile.updateMany({
+    where: { url, deletedAt: null },
+    data: { deletedAt: now },
+  })
 
-  if (driver === "local") {
-    const base = getPublicBase()
-    if (url.startsWith(base + "/") || url.startsWith(base)) {
-      const relative = url.slice(base.length).replace(/^\//, "")
-      const fullPath = path.join(getUploadDir(), relative)
-      await fs.unlink(fullPath).catch(() => undefined)
-    }
-  } else {
-    const endpoint = process.env.S3_ENDPOINT
-    const bucket = process.env.S3_BUCKET
-    const accessKey = process.env.S3_ACCESS_KEY_ID
-    const secretKey = process.env.S3_SECRET_ACCESS_KEY
-    const region = process.env.S3_REGION ?? "auto"
-    const publicBase = (process.env.S3_PUBLIC_BASE_URL ?? "").replace(/\/$/, "")
-
-    if (endpoint && bucket && accessKey && secretKey && url.startsWith(publicBase)) {
-      const { S3Client, DeleteObjectCommand } = await import("@aws-sdk/client-s3")
-      const objectKey = url.slice(publicBase.length).replace(/^\//, "")
-      const client = new S3Client({
-        region,
-        endpoint,
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: accessKey,
-          secretAccessKey: secretKey,
+  if (updated.count === 0) {
+    await prisma.mediaFile
+      .create({
+        data: {
+          url,
+          name: path.basename(url) || url,
+          deletedAt: now,
         },
       })
-      await client.send(
-        new DeleteObjectCommand({ Bucket: bucket, Key: objectKey }),
-      )
-    }
+      .catch(() => undefined)
   }
+}
 
-  await getPrisma()
-    .mediaFile.deleteMany({ where: { url } })
-    .catch(() => undefined)
+export async function restoreMediaFromUrl(url: string): Promise<void> {
+  await getPrisma().mediaFile.updateMany({
+    where: { url },
+    data: { deletedAt: null },
+  })
 }
 
 /** Resolve a local upload file path for the Next.js static route. */
@@ -227,7 +215,9 @@ function publicImagesCandidates(): string[] {
   ]
 }
 
-export async function listLocalMediaFiles(): Promise<LocalMediaItem[]> {
+export async function listLocalMediaFiles(options?: {
+  includeDeleted?: boolean
+}): Promise<LocalMediaItem[]> {
   const uploadDir = getUploadDir()
   const publicLists = await Promise.all(
     publicImagesCandidates().map((dir) =>
@@ -240,6 +230,17 @@ export async function listLocalMediaFiles(): Promise<LocalMediaItem[]> {
   for (const item of [...uploads, ...publicLists.flat()]) {
     byUrl.set(item.url, item)
   }
+
+  if (!options?.includeDeleted) {
+    const deleted = await getPrisma().mediaFile.findMany({
+      where: { deletedAt: { not: null } },
+      select: { url: true },
+    })
+    for (const row of deleted) {
+      byUrl.delete(row.url)
+    }
+  }
+
   return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -259,6 +260,7 @@ export async function syncLocalMediaToLibrary(): Promise<{
       url: item.url,
       name: item.name,
       createdAt: new Date().toISOString(),
+      deletedAt: null as string | null,
     }))
 
   if (additions.length > 0) {
@@ -271,14 +273,16 @@ export async function syncLocalMediaToLibrary(): Promise<{
   const refreshed = await getPageContent()
   return {
     added: additions.length,
-    library: refreshed.mediaLibrary.map((m) => ({
-      url: m.url,
-      name: m.name,
-      source: m.url.startsWith("/uploads")
-        ? ("uploads" as const)
-        : m.url.startsWith("/images")
-          ? ("public" as const)
-          : ("library" as const),
-    })),
+    library: refreshed.mediaLibrary
+      .filter((m) => !m.deletedAt)
+      .map((m) => ({
+        url: m.url,
+        name: m.name,
+        source: m.url.startsWith("/uploads")
+          ? ("uploads" as const)
+          : m.url.startsWith("/images")
+            ? ("public" as const)
+            : ("library" as const),
+      })),
   }
 }

@@ -46,6 +46,10 @@ export const heroSchema = z.object({
   style: sectionStyleSchema.optional(),
 })
 
+export const softDeleteFields = {
+  deletedAt: z.string().nullable().optional(),
+}
+
 export const serviceSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -55,6 +59,7 @@ export const serviceSchema = z.object({
   description: z.string(),
   includes: z.array(z.string()),
   whatsappMessage: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const servicesSectionSchema = z.object({
@@ -70,6 +75,7 @@ export const experienceSchema = z.object({
   icon: z.string(),
   title: z.string(),
   description: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const experiencesSectionSchema = z.object({
@@ -131,6 +137,7 @@ export const faqItemSchema = z.object({
   id: z.string(),
   question: z.string(),
   answer: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const faqSectionSchema = z.object({
@@ -188,6 +195,13 @@ export const footerSchema = z.object({
   navLinks: z.array(navLinkSchema),
 })
 
+export const partnersBenefitSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  deletedAt: z.string().nullable().optional(),
+})
+
 export const partnersCardSchema = z.object({
   title: z.string(),
   description: z.string(),
@@ -195,6 +209,7 @@ export const partnersCardSchema = z.object({
   ctaPrimaryHref: z.string(),
   ctaSecondary: z.string(),
   ctaSecondaryHref: z.string(),
+  benefits: z.array(partnersBenefitSchema).default([]),
 })
 
 export const partnersSectionSchema = z.object({
@@ -233,6 +248,7 @@ export const mediaAssetSchema = z.object({
   url: z.string(),
   name: z.string(),
   createdAt: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const legalDocumentSchema = z.object({
@@ -285,6 +301,7 @@ export type ContactInfo = z.infer<typeof contactInfoSchema>
 export type SocialLink = z.infer<typeof socialLinkSchema>
 export type ContactSection = z.infer<typeof contactSectionSchema>
 export type Footer = z.infer<typeof footerSchema>
+export type PartnersBenefit = z.infer<typeof partnersBenefitSchema>
 export type PartnersCard = z.infer<typeof partnersCardSchema>
 export type PartnersSection = z.infer<typeof partnersSectionSchema>
 export type SiteBranding = z.infer<typeof siteBrandingSchema>
