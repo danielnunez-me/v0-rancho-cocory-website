@@ -46,10 +46,6 @@ export const heroSchema = z.object({
   style: sectionStyleSchema.optional(),
 })
 
-export const softDeleteFields = {
-  deletedAt: z.string().nullable().optional(),
-}
-
 export const serviceSchema = z.object({
   id: z.string(),
   title: z.string(),
