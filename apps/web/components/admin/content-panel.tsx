@@ -57,10 +57,11 @@ function Field({
   multiline,
 }: {
   label: string
-  value: string
+  value: string | undefined | null
   onChange: (v: string) => void
   multiline?: boolean
 }) {
+  const safe = value ?? ""
   return (
     <div className="space-y-1.5">
       <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -68,20 +69,87 @@ function Field({
       </Label>
       {multiline ? (
         <Textarea
-          value={value}
+          value={safe}
           onChange={(e) => onChange(e.target.value)}
           rows={3}
         />
       ) : (
-        <Input value={value} onChange={(e) => onChange(e.target.value)} />
+        <Input value={safe} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )
 }
 
+const EMPTY_PARTNER_CARD = {
+  title: "",
+  description: "",
+  ctaPrimary: "",
+  ctaPrimaryHref: "",
+  ctaSecondary: "",
+  ctaSecondaryHref: "",
+}
+
+function buildSectionDraft(content: PageContent, section: SectionId) {
+  if (section === "seo") {
+    return {
+      seo: { ...(content.seo ?? {}) },
+      branding: { ...(content.branding ?? {}) },
+      loader: { ...(content.loader ?? {}) },
+      whatsapp: { ...(content.whatsapp ?? {}) },
+    }
+  }
+
+  const raw = content[section]
+  const cloned =
+    raw && typeof raw === "object"
+      ? structuredClone(raw)
+      : ({} as Record<string, unknown>)
+
+  if (section === "partners") {
+    return {
+      eyebrow: "",
+      title: "",
+      subtitle: "",
+      ...cloned,
+      memberships: {
+        ...EMPTY_PARTNER_CARD,
+        ...((cloned as { memberships?: object }).memberships ?? {}),
+      },
+      tourOperators: {
+        ...EMPTY_PARTNER_CARD,
+        ...((cloned as { tourOperators?: object }).tourOperators ?? {}),
+      },
+    }
+  }
+
+  if (section === "contact") {
+    return {
+      eyebrow: "",
+      title: "",
+      subtitle: "",
+      socialLabel: "",
+      mapEmbedUrl: "",
+      ...cloned,
+      contactInfo: Array.isArray(
+        (cloned as { contactInfo?: unknown }).contactInfo,
+      )
+        ? (cloned as { contactInfo: unknown[] }).contactInfo
+        : [],
+      socialLinks: Array.isArray(
+        (cloned as { socialLinks?: unknown }).socialLinks,
+      )
+        ? (cloned as { socialLinks: unknown[] }).socialLinks
+        : [],
+    }
+  }
+
+  return cloned
+}
+
 export function ContentPanel() {
   const [content, setContent] = useState<PageContent | null>(null)
   const [section, setSection] = useState<SectionId>("hero")
+  const [draftSection, setDraftSection] = useState<SectionId | null>(null)
   const [saving, setSaving] = useState(false)
   const [draft, setDraft] = useState<any>(null)
 
@@ -98,17 +166,16 @@ export function ContentPanel() {
 
   useEffect(() => {
     if (!content) return
-    if (section === "seo") {
-      setDraft({
-        seo: { ...content.seo },
-        branding: { ...content.branding },
-        loader: { ...content.loader },
-        whatsapp: { ...content.whatsapp },
-      })
-      return
-    }
-    setDraft(structuredClone(content[section]))
+    setDraft(buildSectionDraft(content, section))
+    setDraftSection(section)
   }, [content, section])
+
+  function selectSection(next: SectionId) {
+    if (next === section) return
+    setDraft(null)
+    setDraftSection(null)
+    setSection(next)
+  }
 
   async function save() {
     if (!draft) return
@@ -132,11 +199,7 @@ export function ContentPanel() {
     }
   }
 
-  if (!content || !draft) {
-    return (
-      <p className="text-sm text-muted-foreground">Cargando contenido…</p>
-    )
-  }
+  const draftReady = Boolean(content && draft && draftSection === section)
 
   return (
     <div className="space-y-5">
@@ -172,7 +235,7 @@ export function ContentPanel() {
           <button
             key={item.id}
             type="button"
-            onClick={() => setSection(item.id)}
+            onClick={() => selectSection(item.id)}
             className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               section === item.id
                 ? "bg-foreground text-background"
@@ -184,6 +247,9 @@ export function ContentPanel() {
         ))}
       </nav>
 
+      {!draftReady ? (
+        <p className="text-sm text-muted-foreground">Cargando sección…</p>
+      ) : (
       <div className="space-y-4">
         {section === "hero" && (
           <div className="grid gap-3 md:grid-cols-2">
@@ -271,37 +337,43 @@ export function ContentPanel() {
                 />
               </div>
             </div>
-            {(["memberships", "tourOperators"] as const).map((key) => (
-              <div
-                key={key}
-                className="space-y-3 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100"
-              >
-                <p className="text-sm font-bold capitalize">{key}</p>
-                {(
-                  [
-                    "title",
-                    "description",
-                    "ctaPrimary",
-                    "ctaPrimaryHref",
-                    "ctaSecondary",
-                    "ctaSecondaryHref",
-                  ] as const
-                ).map((field) => (
-                  <Field
-                    key={field}
-                    label={field}
-                    value={draft[key][field]}
-                    onChange={(v) =>
-                      setDraft({
-                        ...draft,
-                        [key]: { ...draft[key], [field]: v },
-                      })
-                    }
-                    multiline={field === "description"}
-                  />
-                ))}
-              </div>
-            ))}
+            {(["memberships", "tourOperators"] as const).map((key) => {
+              const card = {
+                ...EMPTY_PARTNER_CARD,
+                ...(draft[key] ?? {}),
+              }
+              return (
+                <div
+                  key={key}
+                  className="space-y-3 rounded-xl bg-sky-50/50 p-4 ring-1 ring-sky-100"
+                >
+                  <p className="text-sm font-bold capitalize">{key}</p>
+                  {(
+                    [
+                      "title",
+                      "description",
+                      "ctaPrimary",
+                      "ctaPrimaryHref",
+                      "ctaSecondary",
+                      "ctaSecondaryHref",
+                    ] as const
+                  ).map((field) => (
+                    <Field
+                      key={field}
+                      label={field}
+                      value={card[field]}
+                      onChange={(v) =>
+                        setDraft({
+                          ...draft,
+                          [key]: { ...card, [field]: v },
+                        })
+                      }
+                      multiline={field === "description"}
+                    />
+                  ))}
+                </div>
+              )
+            })}
           </div>
         )}
 
@@ -376,40 +448,48 @@ export function ContentPanel() {
             </div>
             <div className="space-y-3">
               <p className="text-sm font-bold">Datos de contacto</p>
-              {draft.contactInfo.map((item: any, index: number) => (
-                <div
-                  key={item.id}
-                  className="grid gap-2 rounded-lg bg-sky-50/50 p-3 md:grid-cols-3"
-                >
-                  <Field
-                    label="Etiqueta"
-                    value={item.label}
-                    onChange={(v) => {
-                      const contactInfo = [...draft.contactInfo]
-                      contactInfo[index] = { ...item, label: v }
-                      setDraft({ ...draft, contactInfo })
-                    }}
-                  />
-                  <Field
-                    label="Valor"
-                    value={item.value}
-                    onChange={(v) => {
-                      const contactInfo = [...draft.contactInfo]
-                      contactInfo[index] = { ...item, value: v }
-                      setDraft({ ...draft, contactInfo })
-                    }}
-                  />
-                  <Field
-                    label="Href"
-                    value={item.href || ""}
-                    onChange={(v) => {
-                      const contactInfo = [...draft.contactInfo]
-                      contactInfo[index] = { ...item, href: v }
-                      setDraft({ ...draft, contactInfo })
-                    }}
-                  />
-                </div>
-              ))}
+              {(Array.isArray(draft.contactInfo) ? draft.contactInfo : []).map(
+                (item: any, index: number) => (
+                  <div
+                    key={item.id || index}
+                    className="grid gap-2 rounded-lg bg-sky-50/50 p-3 md:grid-cols-3"
+                  >
+                    <Field
+                      label="Etiqueta"
+                      value={item.label}
+                      onChange={(v) => {
+                        const contactInfo = [
+                          ...(draft.contactInfo ?? []),
+                        ]
+                        contactInfo[index] = { ...item, label: v }
+                        setDraft({ ...draft, contactInfo })
+                      }}
+                    />
+                    <Field
+                      label="Valor"
+                      value={item.value}
+                      onChange={(v) => {
+                        const contactInfo = [
+                          ...(draft.contactInfo ?? []),
+                        ]
+                        contactInfo[index] = { ...item, value: v }
+                        setDraft({ ...draft, contactInfo })
+                      }}
+                    />
+                    <Field
+                      label="Href"
+                      value={item.href || ""}
+                      onChange={(v) => {
+                        const contactInfo = [
+                          ...(draft.contactInfo ?? []),
+                        ]
+                        contactInfo[index] = { ...item, href: v }
+                        setDraft({ ...draft, contactInfo })
+                      }}
+                    />
+                  </div>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -469,15 +549,15 @@ export function ContentPanel() {
         {section === "seo" && (
           <div className="space-y-6">
             <div className="grid gap-3 md:grid-cols-2">
-              {Object.keys(draft.seo).map((field) => (
+              {Object.keys(draft.seo ?? {}).map((field) => (
                 <Field
                   key={field}
                   label={`seo.${field}`}
-                  value={String(draft.seo[field] ?? "")}
+                  value={String(draft.seo?.[field] ?? "")}
                   onChange={(v) =>
                     setDraft({
                       ...draft,
-                      seo: { ...draft.seo, [field]: v },
+                      seo: { ...(draft.seo ?? {}), [field]: v },
                     })
                   }
                   multiline={field.includes("description")}
@@ -485,30 +565,30 @@ export function ContentPanel() {
               ))}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              {Object.keys(draft.branding).map((field) => (
+              {Object.keys(draft.branding ?? {}).map((field) => (
                 <Field
                   key={field}
                   label={`branding.${field}`}
-                  value={String(draft.branding[field] ?? "")}
+                  value={String(draft.branding?.[field] ?? "")}
                   onChange={(v) =>
                     setDraft({
                       ...draft,
-                      branding: { ...draft.branding, [field]: v },
+                      branding: { ...(draft.branding ?? {}), [field]: v },
                     })
                   }
                 />
               ))}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              {Object.keys(draft.loader).map((field) => (
+              {Object.keys(draft.loader ?? {}).map((field) => (
                 <Field
                   key={field}
                   label={`loader.${field}`}
-                  value={String(draft.loader[field] ?? "")}
+                  value={String(draft.loader?.[field] ?? "")}
                   onChange={(v) =>
                     setDraft({
                       ...draft,
-                      loader: { ...draft.loader, [field]: v },
+                      loader: { ...(draft.loader ?? {}), [field]: v },
                     })
                   }
                 />
@@ -517,11 +597,12 @@ export function ContentPanel() {
           </div>
         )}
       </div>
+      )}
 
       <div className="flex flex-wrap gap-3 border-t border-sky-100 pt-4">
         <Button
           className="rounded-full"
-          disabled={saving}
+          disabled={saving || !draftReady}
           onClick={() => void save()}
         >
           {saving ? "Guardando…" : "Guardar sección"}
