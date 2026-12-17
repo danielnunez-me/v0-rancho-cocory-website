@@ -87,6 +87,23 @@ export interface LocaleStrings {
     subtitle?: string
     items?: LocaleExperienceItemStrings[]
   }
+  partners?: {
+    eyebrow?: string
+    title?: string
+    subtitle?: string
+    memberships?: {
+      title?: string
+      description?: string
+      ctaPrimary?: string
+      ctaSecondary?: string
+    }
+    tourOperators?: {
+      title?: string
+      description?: string
+      ctaPrimary?: string
+      ctaSecondary?: string
+    }
+  }
   gallery?: {
     eyebrow?: string
     title?: string

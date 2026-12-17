@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { EditableText } from "@/components/editor/editor-mode"
 import { EditableLink } from "@/components/editor/editable-link"
 import { EditableCta } from "@/components/editor/editable-cta"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { useContent } from "@/components/content-provider"
 import { getUiStrings } from "@rancho-cocory/shared"
 
@@ -95,9 +96,11 @@ export function Navbar() {
           >
             <WhatsAppIcon className="size-4" />
           </EditableCta>
+          <LanguageSwitcher />
         </div>
 
         <div className="flex md:hidden items-center gap-2">
+          <LanguageSwitcher compact />
           <EditableCta
             mode="whatsapp"
             label={navbar.reserveLabel}

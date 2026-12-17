@@ -198,6 +198,70 @@ export function applyLocaleOverlay(
         }
       }),
     },
+    partners: {
+      ...base.partners,
+      eyebrow: pickString(
+        base.partners.eyebrow,
+        o.partners?.eyebrow,
+        f.partners?.eyebrow,
+      ),
+      title: pickString(
+        base.partners.title,
+        o.partners?.title,
+        f.partners?.title,
+      ),
+      subtitle: pickString(
+        base.partners.subtitle,
+        o.partners?.subtitle,
+        f.partners?.subtitle,
+      ),
+      memberships: {
+        ...base.partners.memberships,
+        title: pickString(
+          base.partners.memberships.title,
+          o.partners?.memberships?.title,
+          f.partners?.memberships?.title,
+        ),
+        description: pickString(
+          base.partners.memberships.description,
+          o.partners?.memberships?.description,
+          f.partners?.memberships?.description,
+        ),
+        ctaPrimary: pickString(
+          base.partners.memberships.ctaPrimary,
+          o.partners?.memberships?.ctaPrimary,
+          f.partners?.memberships?.ctaPrimary,
+        ),
+        ctaSecondary: pickString(
+          base.partners.memberships.ctaSecondary,
+          o.partners?.memberships?.ctaSecondary,
+          f.partners?.memberships?.ctaSecondary,
+        ),
+      },
+      tourOperators: {
+        ...base.partners.tourOperators,
+        title: pickString(
+          base.partners.tourOperators.title,
+          o.partners?.tourOperators?.title,
+          f.partners?.tourOperators?.title,
+        ),
+        description: pickString(
+          base.partners.tourOperators.description,
+          o.partners?.tourOperators?.description,
+          f.partners?.tourOperators?.description,
+        ),
+        ctaPrimary: pickString(
+          base.partners.tourOperators.ctaPrimary,
+          o.partners?.tourOperators?.ctaPrimary,
+          f.partners?.tourOperators?.ctaPrimary,
+        ),
+        ctaSecondary: pickString(
+          base.partners.tourOperators.ctaSecondary,
+          o.partners?.tourOperators?.ctaSecondary,
+          f.partners?.tourOperators?.ctaSecondary,
+        ),
+      },
+    },
     gallery: {
       ...base.gallery,
       eyebrow: pickString(

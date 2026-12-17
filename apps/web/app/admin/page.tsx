@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select"
 import { ContentPanel } from "@/components/admin/content-panel"
 import { MediaPanel } from "@/components/admin/media-panel"
+import { LegalPanel } from "@/components/admin/legal-panel"
+import { TranslationEditor } from "@/components/editor/translation-editor"
 
 type StaffUser = {
   id: string
@@ -26,6 +28,8 @@ type StaffUser = {
 
 type Tab =
   | "contenido"
+  | "traducciones"
+  | "legal"
   | "crm"
   | "reservas"
   | "mensajes"
@@ -146,12 +150,14 @@ export default function AdminPage() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: "contenido", label: "Contenido" },
+    { id: "traducciones", label: "Traducciones" },
+    { id: "legal", label: "Términos y Políticas" },
+    { id: "media", label: "Galería / Media" },
     { id: "crm", label: "CRM" },
     { id: "reservas", label: "Reservas" },
     { id: "mensajes", label: "Mensajes" },
     { id: "avisos", label: "Avisos / Horarios" },
-    { id: "contenido", label: "Contenido" },
-    { id: "media", label: "Galería / Media" },
   ]
 
   return (
@@ -200,12 +206,14 @@ export default function AdminPage() {
       </nav>
 
       <main className="rounded-2xl bg-white/80 p-4 shadow-sm ring-1 ring-sky-100 backdrop-blur md:p-6">
+        {tab === "contenido" && <ContentPanel />}
+        {tab === "traducciones" && <TranslationEditor />}
+        {tab === "legal" && <LegalPanel />}
+        {tab === "media" && <MediaPanel />}
         {tab === "crm" && <CrmPanel />}
         {tab === "reservas" && <ReservationsPanel />}
         {tab === "mensajes" && <MessagesPanel />}
         {tab === "avisos" && <NoticesPanel />}
-        {tab === "contenido" && <ContentPanel />}
-        {tab === "media" && <MediaPanel />}
       </main>
     </div>
   )
