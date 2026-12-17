@@ -14,7 +14,7 @@ const defaultMediaUrls = [
   "/images/gallery-1.jpg",
   "/images/gallery-3.jpg",
   "/images/logo.png",
-  "/loader-video.webm",
+  "/loader-video.gif",
 ]
 
 export const defaultPageContent: PageContent = {
@@ -25,7 +25,7 @@ export const defaultPageContent: PageContent = {
     background: "#ffffff",
   },
   loader: {
-    videoUrl: "/loader-video.webm",
+    videoUrl: "/loader-video.gif",
     loadingText: "Cargando...",
     progressGradientStart: "#7dd3fc",
     progressGradientEnd: "#38bdf8",
@@ -245,6 +245,30 @@ export const defaultPageContent: PageContent = {
           "Locales internos con comida tipica dominicana y bebidas.",
       },
     ],
+  },
+  partners: {
+    eyebrow: "Aliados",
+    title: "Membresías y Tour Operadores",
+    subtitle:
+      "Accede a beneficios exclusivos o gestiona reservas grupales con tarifas netas.",
+    memberships: {
+      title: "Membresías",
+      description:
+        "Disfruta descuentos, acceso prioritario e ID de miembro con historial de visitas.",
+      ctaPrimary: "Registrarme",
+      ctaPrimaryHref: "/mi-cuenta/registro",
+      ctaSecondary: "Iniciar sesión",
+      ctaSecondaryHref: "/mi-cuenta",
+    },
+    tourOperators: {
+      title: "Tour Operadores",
+      description:
+        "Tarifas netas, comisiones transparentes y reservas grupales rápidas para tu agencia.",
+      ctaPrimary: "Registrar agencia",
+      ctaPrimaryHref: "/portal/registro",
+      ctaSecondary: "Acceder al portal",
+      ctaSecondaryHref: "/portal",
+    },
   },
   gallery: {
     eyebrow: "Nuestro parque",

@@ -89,11 +89,18 @@ export default async function RootLayout({
     initialContent = undefined
   }
 
+  const loaderUrl =
+    initialContent?.loader.videoUrl?.replace(/\.webm$/, ".gif") ??
+    "/loader-video.gif"
+
   return (
     <html
       lang={locale}
       className={`${nunito.variable} ${playfair.variable} scroll-smooth scroll-pt-24 md:scroll-pt-28 bg-background`}
     >
+      <head>
+        <link rel="preload" as="image" href={loaderUrl} />
+      </head>
       <body className="font-sans antialiased">
         <ContentProvider locale={locale} initialContent={initialContent}>
           <PageLoader />
