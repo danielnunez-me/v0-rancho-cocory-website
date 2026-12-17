@@ -108,20 +108,22 @@ function FaqCard({
     <>
       <FaqAccordionItem
         value={`item-${index}`}
-        className={`relative bg-background px-5 hover:border-primary/30 transition-colors ${
-          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        className={`relative bg-background px-5 transition-colors hover:border-primary/30 ${
+          deleted ? "ring-2 ring-amber-300/70" : ""
         }`}
       >
         <ItemControls
           itemLabel={faq.question}
-          className="top-1/2 -translate-y-1/2 left-auto -right-3"
+          className="top-1/2 -right-3 left-auto -translate-y-1/2"
           onEdit={() => setEditOpen(true)}
           onDelete={onDelete}
           onRestore={onRestore}
           isDeleted={deleted}
         />
-        <FaqAccordionTrigger>{faq.question}</FaqAccordionTrigger>
-        <FaqAccordionContent>{faq.answer}</FaqAccordionContent>
+        <div className={deleted ? "opacity-55" : undefined}>
+          <FaqAccordionTrigger>{faq.question}</FaqAccordionTrigger>
+          <FaqAccordionContent>{faq.answer}</FaqAccordionContent>
+        </div>
       </FaqAccordionItem>
 
       <ItemEditDialog

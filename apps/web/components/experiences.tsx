@@ -49,8 +49,8 @@ function ExperienceCard({
   return (
     <>
       <div
-        className={`group relative flex flex-col items-center text-center p-8 rounded-2xl bg-background border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-300 ${
-          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        className={`group relative flex flex-col items-center rounded-2xl border border-border/50 bg-background p-8 text-center transition-all duration-300 hover:border-primary/30 hover:shadow-lg ${
+          deleted ? "ring-2 ring-amber-300/70" : ""
         }`}
       >
         <ItemControls
@@ -60,13 +60,15 @@ function ExperienceCard({
           onRestore={onRestore}
           isDeleted={deleted}
         />
-        <div className="size-14 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-          <Icon className="size-7 text-primary" />
+        <div className={deleted ? "opacity-55" : undefined}>
+          <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
+            <Icon className="size-7 text-primary" />
+          </div>
+          <h3 className="mb-2 text-lg font-bold text-foreground">{item.title}</h3>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {item.description}
+          </p>
         </div>
-        <h3 className="text-lg font-bold text-foreground mb-2">{item.title}</h3>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          {item.description}
-        </p>
       </div>
 
       <ItemEditDialog

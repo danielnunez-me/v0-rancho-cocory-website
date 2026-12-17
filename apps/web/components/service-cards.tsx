@@ -142,8 +142,8 @@ function ServiceCard({
   return (
     <>
       <Card
-        className={`group flex h-full flex-col gap-0 overflow-hidden border-0 py-0 shadow-lg transition-all duration-300 hover:shadow-xl bg-card cursor-pointer ${
-          !isActiveRecord(service) ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        className={`group relative flex h-full flex-col gap-0 overflow-hidden border-0 bg-card py-0 shadow-lg transition-all duration-300 hover:shadow-xl cursor-pointer ${
+          !isActiveRecord(service) ? "ring-2 ring-amber-300/70" : ""
         }`}
         onClick={() => setDetailOpen(true)}
         role="button"
@@ -156,52 +156,59 @@ function ServiceCard({
         }}
         aria-label={`Ver detalles de ${service.title}`}
       >
-        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
-          <ItemControls
-            itemLabel={service.title}
-            onEdit={() => setEditOpen(true)}
-            onDelete={onDelete}
-            onRestore={onRestore}
-            isDeleted={!isActiveRecord(service)}
-          />
-          <Image
-            src={service.image}
-            alt={service.title}
-            fill
-            sizes="(max-width: 640px) 100vw, 280px"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div className="absolute top-3 right-3 bg-accent text-accent-foreground px-3 py-1 rounded-full text-sm font-bold shadow-md">
-            {service.priceLabel}
+        {/* Controls sit outside faded layer so Restaurar stays fully opaque */}
+        <ItemControls
+          itemLabel={service.title}
+          onEdit={() => setEditOpen(true)}
+          onDelete={onDelete}
+          onRestore={onRestore}
+          isDeleted={!isActiveRecord(service)}
+        />
+        <div
+          className={`flex h-full flex-col ${
+            !isActiveRecord(service) ? "opacity-55" : ""
+          }`}
+        >
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
+            <Image
+              src={service.image}
+              alt={service.title}
+              fill
+              sizes="(max-width: 640px) 100vw, 280px"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+            <div className="absolute top-3 right-3 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground shadow-md">
+              {service.priceLabel}
+            </div>
           </div>
+          <CardHeader className="gap-1.5 px-4 pt-4 pb-2">
+            <CardTitle className="line-clamp-2 min-h-[2.5rem] text-lg font-bold leading-snug text-foreground">
+              {service.title}
+            </CardTitle>
+            <CardDescription className="line-clamp-1 text-sm">
+              {service.priceLabel}
+              {service.priceDetail ? ` ${service.priceDetail}` : ""}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 px-4 pb-3">
+            <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
+              {service.description}
+            </p>
+          </CardContent>
+          <CardFooter className="mt-auto px-4 pb-4 pt-0">
+            <Button
+              className="w-full rounded-full font-bold"
+              onClick={(e) => {
+                e.stopPropagation()
+                setDetailOpen(true)
+              }}
+            >
+              <Info className="size-4" />
+              Mas informacion
+            </Button>
+          </CardFooter>
         </div>
-        <CardHeader className="gap-1.5 px-4 pt-4 pb-2">
-          <CardTitle className="line-clamp-2 min-h-[2.5rem] text-lg font-bold leading-snug text-foreground">
-            {service.title}
-          </CardTitle>
-          <CardDescription className="line-clamp-1 text-sm">
-            {service.priceLabel}
-            {service.priceDetail ? ` ${service.priceDetail}` : ""}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex-1 px-4 pb-3">
-          <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
-            {service.description}
-          </p>
-        </CardContent>
-        <CardFooter className="mt-auto px-4 pb-4 pt-0">
-          <Button
-            className="w-full rounded-full font-bold"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDetailOpen(true)
-            }}
-          >
-            <Info className="size-4" />
-            Mas informacion
-          </Button>
-        </CardFooter>
       </Card>
 
       <ItemEditDialog

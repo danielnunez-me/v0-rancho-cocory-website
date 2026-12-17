@@ -59,8 +59,8 @@ function ContactInfoCard({
   return (
     <>
       <div
-        className={`relative flex items-start gap-4 p-4 bg-background rounded-xl border border-border/50 ${
-          deleted ? "opacity-55 ring-2 ring-amber-300/60" : ""
+        className={`relative flex items-start gap-4 rounded-xl border border-border/50 bg-background p-4 ${
+          deleted ? "ring-2 ring-amber-300/70" : ""
         }`}
       >
         <ItemControls
@@ -70,32 +70,38 @@ function ContactInfoCard({
           onRestore={onRestore}
           isDeleted={deleted}
         />
-        <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-          <Icon className="size-5 text-primary" />
-        </div>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
-            {item.label}
-          </p>
-          {item.href ? (
-            <EditableLink
-              hrefPath={`${basePath}.href`}
-              textPath={`${basePath}.value`}
-              href={item.href}
-              value={item.value}
-              className="text-foreground font-semibold hover:text-primary transition-colors text-sm"
-              target={item.href.startsWith("http") ? "_blank" : undefined}
-              rel={
-                item.href.startsWith("http")
-                  ? "noopener noreferrer"
-                  : undefined
-              }
-            />
-          ) : (
-            <p className="text-foreground font-semibold text-sm">
-              <EditableText path={`${basePath}.value`} value={item.value} />
+        <div
+          className={`flex min-w-0 flex-1 items-start gap-4 ${
+            deleted ? "opacity-55" : ""
+          }`}
+        >
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <Icon className="size-5 text-primary" />
+          </div>
+          <div>
+            <p className="mb-0.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {item.label}
             </p>
-          )}
+            {item.href ? (
+              <EditableLink
+                hrefPath={`${basePath}.href`}
+                textPath={`${basePath}.value`}
+                href={item.href}
+                value={item.value}
+                className="text-sm font-semibold text-foreground transition-colors hover:text-primary"
+                target={item.href.startsWith("http") ? "_blank" : undefined}
+                rel={
+                  item.href.startsWith("http")
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+              />
+            ) : (
+              <p className="text-sm font-semibold text-foreground">
+                <EditableText path={`${basePath}.value`} value={item.value} />
+              </p>
+            )}
+          </div>
         </div>
       </div>
 

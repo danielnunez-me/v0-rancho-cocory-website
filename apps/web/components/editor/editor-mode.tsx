@@ -450,8 +450,10 @@ export function ItemControls({
     <>
       <div
         className={cn(
-          "absolute top-2 left-2 z-20 flex items-center gap-0.5 rounded-lg",
-          "bg-foreground/80 backdrop-blur-md border border-background/20 p-1 shadow-lg",
+          "absolute top-2 left-2 z-30 flex items-center gap-0.5 rounded-lg",
+          isDeleted
+            ? "bg-white p-1 shadow-lg ring-1 ring-emerald-600/20"
+            : "border border-background/20 bg-foreground/80 p-1 shadow-lg backdrop-blur-md",
           className,
         )}
         onClick={(e) => e.stopPropagation()}
@@ -462,7 +464,7 @@ export function ItemControls({
           <button
             type="button"
             aria-label={`Editar ${itemLabel}`}
-            className="flex size-7 items-center justify-center rounded-md text-background/80 hover:text-background hover:bg-background/15 transition-colors"
+            className="flex size-7 items-center justify-center rounded-md text-background/80 transition-colors hover:bg-background/15 hover:text-background"
             onClick={onEdit}
           >
             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -472,7 +474,7 @@ export function ItemControls({
           <button
             type="button"
             aria-label={`Restaurar ${itemLabel}`}
-            className="flex size-7 items-center justify-center rounded-md px-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300 hover:bg-emerald-500/20"
+            className="inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-emerald-600 px-3 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm transition-colors hover:bg-emerald-500"
             onClick={() => onRestore?.()}
           >
             Restaurar
@@ -481,7 +483,7 @@ export function ItemControls({
           <button
             type="button"
             aria-label={`Eliminar ${itemLabel}`}
-            className="flex size-7 items-center justify-center rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-colors"
+            className="flex size-7 items-center justify-center rounded-md text-red-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
