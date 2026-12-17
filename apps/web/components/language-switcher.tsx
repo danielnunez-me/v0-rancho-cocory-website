@@ -28,11 +28,14 @@ function persistLocale(code: string) {
 
 export function LanguageSwitcher({
   className,
-  /** Wider control for mobile menu footer */
+  /** Full-width control for mobile burger menu footer */
   wide,
+  /** Styles for the blue utility header strip */
+  tone = "default",
 }: {
   className?: string
   wide?: boolean
+  tone?: "default" | "onPrimary"
 }) {
   const { locale } = useContent()
   const active = useMemo(() => {
@@ -48,11 +51,18 @@ export function LanguageSwitcher({
     window.location.assign(url.toString())
   }
 
+  const onPrimary = tone === "onPrimary"
+
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-border/50 bg-background/80 p-0.5 backdrop-blur-sm",
-        wide ? "h-9 w-full justify-center" : "h-7",
+        "inline-flex items-center gap-0.5 rounded-full p-0.5",
+        wide ? "h-9 w-full justify-center border border-border/50 bg-background/80" : "h-6",
+        onPrimary
+          ? "border border-primary-foreground/35 bg-primary-foreground/10"
+          : !wide
+            ? "border border-border/50 bg-background/80 backdrop-blur-sm"
+            : null,
         className,
       )}
       role="group"
@@ -60,8 +70,9 @@ export function LanguageSwitcher({
     >
       <Globe
         className={cn(
-          "shrink-0 text-foreground/55",
-          wide ? "ml-2 size-3.5" : "ml-1 size-3",
+          "shrink-0",
+          wide ? "ml-2 size-3.5 text-foreground/55" : "ml-1 size-2.5",
+          onPrimary ? "text-primary-foreground/80" : !wide && "text-foreground/55",
         )}
         aria-hidden
       />
@@ -78,8 +89,12 @@ export function LanguageSwitcher({
                 ? "flex-1 px-3 py-1.5 text-xs"
                 : "px-1.5 py-0.5 text-[10px] leading-none",
               isActive
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground/65 hover:text-foreground",
+                ? onPrimary
+                  ? "bg-primary-foreground text-primary"
+                  : "bg-primary text-primary-foreground"
+                : onPrimary
+                  ? "text-primary-foreground/80 hover:text-primary-foreground"
+                  : "text-foreground/65 hover:text-foreground",
             )}
             aria-pressed={isActive}
           >

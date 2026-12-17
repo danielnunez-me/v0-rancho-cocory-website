@@ -56,6 +56,7 @@ export function Navbar() {
             <Phone className="size-3.5" />
             {navbar.phone}
           </EditableLink>
+          <LanguageSwitcher tone="onPrimary" />
         </div>
       </div>
 
