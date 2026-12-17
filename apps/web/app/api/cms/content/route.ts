@@ -7,17 +7,21 @@ import {
   LOCALE_PARAM,
 } from "@rancho-cocory/shared"
 import {
+  ensurePageContentInitialized,
   getLocalizedPageContent,
   getPageContent,
+  getSessionUser,
   SESSION_COOKIE,
+  STAFF_ROLES,
   updatePageContent,
-  validateSession,
 } from "@rancho-cocory/cms-server"
 
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {
   try {
+    await ensurePageContentInitialized()
+
     const url = new URL(request.url)
     const langParam = url.searchParams.get(LOCALE_PARAM)
     const hasEditKey = url.searchParams.has("edit_key")
@@ -45,9 +49,9 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
-  const isAuthed = await validateSession(token)
+  const user = await getSessionUser(token)
 
-  if (!isAuthed) {
+  if (!user || !STAFF_ROLES.includes(user.role)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 

@@ -3,21 +3,29 @@ import { cookies } from "next/headers"
 import {
   deleteMediaFromUrl,
   getPageContent,
+  getSessionUser,
   SESSION_COOKIE,
+  STAFF_ROLES,
   updatePageContent,
   uploadMedia,
-  validateSession,
 } from "@rancho-cocory/cms-server"
 import type { MediaAsset } from "@rancho-cocory/shared"
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const MAX_FILE_SIZE = 25 * 1024 * 1024
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/webm",
+]
 
 async function requireAuth() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
-  const isAuthed = await validateSession(token)
-  if (!isAuthed) return null
+  const user = await getSessionUser(token)
+  if (!user || !STAFF_ROLES.includes(user.role)) return null
   return true
 }
 
@@ -85,7 +93,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Asset not found" }, { status: 404 })
     }
 
-    if (asset.url.includes("storage.googleapis.com")) {
+    if (
+      asset.url.includes("storage.googleapis.com") ||
+      asset.url.startsWith("/uploads/") ||
+      asset.url.includes("/uploads/")
+    ) {
       await deleteMediaFromUrl(asset.url)
     }
 

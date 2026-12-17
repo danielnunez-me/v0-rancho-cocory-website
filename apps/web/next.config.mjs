@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ["@rancho-cocory/shared", "@rancho-cocory/cms-server"],
-  serverExternalPackages: ["firebase-admin"],
+  serverExternalPackages: ["@prisma/client", "prisma", "bcryptjs"],
   turbopack: {
     root: "../..",
   },
@@ -16,8 +16,8 @@ const nextConfig = {
       { protocol: "https", hostname: "scontent-*.cdninstagram.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "**.googleusercontent.com" },
-      { protocol: "https", hostname: "storage.googleapis.com" },
-      { protocol: "https", hostname: "firebasestorage.googleapis.com" },
+      // S3-compatible public hosts (Coolify MinIO / R2 / AWS)
+      { protocol: "https", hostname: "**" },
     ],
   },
 }

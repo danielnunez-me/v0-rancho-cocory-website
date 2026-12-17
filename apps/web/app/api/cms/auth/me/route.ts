@@ -2,10 +2,11 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import {
   ensurePageContentInitialized,
+  getSessionUser,
+  isDatabaseConfigured,
   isValidEditKey,
-  isFirebaseConfigured,
   SESSION_COOKIE,
-  validateSession,
+  STAFF_ROLES,
 } from "@rancho-cocory/cms-server"
 
 export async function GET(request: Request) {
@@ -18,29 +19,36 @@ export async function GET(request: Request) {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
   const hasValidKey = isValidEditKey(editKey)
-  const isAuthed = await validateSession(token)
+  const user = await getSessionUser(token)
+  const isStaff = !!user && STAFF_ROLES.includes(user.role)
 
-  let firebaseSynced = false
+  let dbSynced = false
 
-  if (hasValidKey && isFirebaseConfigured()) {
+  if ((hasValidKey || isStaff) && isDatabaseConfigured()) {
     try {
       const { seeded } = await ensurePageContentInitialized()
       if (seeded) {
-        firebaseSynced = true
-        console.log(
-          "[CMS] Firebase sync: seeded pageContent/main with default content",
-          { projectId: process.env.FIREBASE_PROJECT_ID },
-        )
+        dbSynced = true
+        console.log("[CMS] Database sync: seeded pageContent/main")
       }
     } catch (error) {
-      console.error("[CMS] Firebase sync failed:", error)
+      console.error("[CMS] Database sync failed:", error)
     }
   }
 
   return NextResponse.json({
     hasValidEditKey: hasValidKey,
-    isAuthenticated: isAuthed,
-    canEdit: hasValidKey && isAuthed,
-    firebaseSynced,
+    isAuthenticated: isStaff,
+    canEdit: (hasValidKey || !process.env.EDIT_KEY) && isStaff,
+    dbSynced,
+    firebaseSynced: dbSynced,
+    user: isStaff
+      ? {
+          id: user!.id,
+          email: user!.email,
+          name: user!.name,
+          role: user!.role,
+        }
+      : null,
   })
 }
