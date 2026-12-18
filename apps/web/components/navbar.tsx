@@ -50,7 +50,7 @@ export function Navbar() {
         // transparent once scrolled, with blur so text stays readable.
         "fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-300",
         isScrolled
-          ? "border-border/30 bg-card/55 backdrop-blur-lg supports-[backdrop-filter]:bg-card/45"
+          ? "border-border/40 bg-card/80 backdrop-blur-md supports-[backdrop-filter]:bg-card/75"
           : "border-border/50 bg-card/90 backdrop-blur-md",
       )}
     >
@@ -168,7 +168,7 @@ export function Navbar() {
           className={cn(
             "flex flex-col gap-1 px-4 py-4 transition-colors duration-300",
             isScrolled
-              ? "bg-card/70 supports-[backdrop-filter]:bg-card/55"
+              ? "bg-card/85 supports-[backdrop-filter]:bg-card/80"
               : "bg-card/95",
           )}
         >
