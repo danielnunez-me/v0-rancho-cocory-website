@@ -46,11 +46,11 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        // Same behavior on desktop and small screens: slightly more
-        // transparent once scrolled, with blur so text stays readable.
+        // Scrolled: near-solid white with only minimal transparency.
+        // Top of page keeps a light card tint. Same on desktop + mobile.
         "fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-300",
         isScrolled
-          ? "border-border/40 bg-card/80 backdrop-blur-md supports-[backdrop-filter]:bg-card/75"
+          ? "border-border/40 bg-white/95 backdrop-blur-sm supports-[backdrop-filter]:bg-white/95"
           : "border-border/50 bg-card/90 backdrop-blur-md",
       )}
     >
@@ -168,7 +168,7 @@ export function Navbar() {
           className={cn(
             "flex flex-col gap-1 px-4 py-4 transition-colors duration-300",
             isScrolled
-              ? "bg-card/85 supports-[backdrop-filter]:bg-card/80"
+              ? "bg-white/95 supports-[backdrop-filter]:bg-white/95"
               : "bg-card/95",
           )}
         >
