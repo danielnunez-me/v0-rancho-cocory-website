@@ -31,18 +31,20 @@ function mergeReviews(
   const merged: GoogleReview[] = []
   const seen = new Set<string>()
 
-  // Prefer live Google reviews. Only pad with CMS fallbacks when the API
-  // returned nothing (avoids mixing 5-year-old API hits with fake "hace 1 mes").
-  const source =
-    apiReviews.length > 0 ? apiReviews : fallbackReviews
+  // Live Google reviews only when present. Never invent cards — if the API
+  // returns fewer than maxReviews with written text, we show fewer.
+  // Fallbacks are last-resort offline content and must also have text.
+  const source = apiReviews.length > 0 ? apiReviews : fallbackReviews
 
   for (const review of source) {
     const rating = Number(review.rating)
+    const text = review.text?.trim() ?? ""
     if (!Number.isFinite(rating) || rating < floor) continue
-    const key = review.id || `${review.authorName}-${review.text.slice(0, 40)}`
+    if (!text) continue
+    const key = review.id || `${review.authorName}-${text.slice(0, 40)}`
     if (seen.has(key)) continue
     seen.add(key)
-    merged.push({ ...review, rating })
+    merged.push({ ...review, rating, text })
     if (merged.length >= maxReviews) break
   }
 
@@ -204,9 +206,7 @@ export function Testimonials() {
                 </div>
                 <StarRating rating={review.rating} sizeClass="size-4" />
                 <p className="text-sm text-muted-foreground leading-relaxed line-clamp-5">
-                  {review.text?.trim()
-                    ? review.text
-                    : "Reseña en Google sin comentario escrito."}
+                  {review.text}
                 </p>
               </article>
             ))}

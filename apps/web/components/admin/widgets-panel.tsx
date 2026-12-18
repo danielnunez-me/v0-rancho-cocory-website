@@ -248,11 +248,12 @@ export function WidgetsPanel() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Solo se muestran reseñas con rating ≥ {GOOGLE_REVIEWS_MIN_RATING}. Se
-          piden a Google ordenadas por más recientes (último año primero). El
-          promedio y el total de estrellas vienen del Place en vivo (no del
-          override CMS). El cliente reconsulta cada N minutos; el servidor
-          revalida cuando expira la caché.
+          Solo reseñas con texto escrito y rating ≥ {GOOGLE_REVIEWS_MIN_RATING}.
+          Se combinan las 5 más nuevas + 5 más relevantes de Google (máx. API),
+          se deduplican y se eligen hasta 6 (último año primero; si faltan, las
+          siguientes más nuevas). No se inventan fallbacks. El promedio/total
+          vienen del Place en vivo. El cliente reconsulta cada N minutos; el
+          servidor revalida cuando expira la caché.
         </p>
 
         <Button
