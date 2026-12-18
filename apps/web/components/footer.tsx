@@ -18,27 +18,29 @@ export function Footer() {
   return (
     <footer className="bg-foreground text-background py-8 px-4">
       <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
-          <div>
+        {/* Mobile: logo full-width, then ENLACES | CONTACTO side-by-side.
+            Desktop: classic 3-column row. */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 md:gap-8 mb-6">
+          <div className="col-span-2 md:col-span-1">
             <div className="mb-3">
               <Image
                 src={branding.logoUrl}
                 alt="Rancho Cocory"
                 width={240}
                 height={120}
-                className="h-24 w-auto object-contain"
+                className="h-20 w-auto object-contain md:h-24"
               />
             </div>
-            <p className="text-background/60 text-sm leading-relaxed">
+            <p className="text-background/60 text-xs leading-relaxed md:text-sm max-w-prose">
               <EditableText path="footer.description" value={footer.description} multiline />
             </p>
           </div>
 
-          <div>
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3 text-background/80">
+          <div className="min-w-0">
+            <h3 className="font-bold text-[11px] uppercase tracking-wider mb-2 text-background/80 md:mb-3 md:text-sm">
               <EditableText path="footer.linksTitle" value={footer.linksTitle} />
             </h3>
-            <nav className="flex flex-col gap-2">
+            <nav className="flex flex-col gap-1.5 md:gap-2">
               {navLinks.map((link) => {
                 const index = footer.navLinks.findIndex(
                   (row) =>
@@ -52,7 +54,7 @@ export function Footer() {
                     textPath={`footer.navLinks.${index}.label`}
                     href={link.href}
                     value={link.label}
-                    className={`text-sm text-background/60 hover:text-background transition-colors ${
+                    className={`text-xs leading-snug text-background/60 hover:text-background transition-colors md:text-sm ${
                       link.deletedAt ? "opacity-50 line-through" : ""
                     }`}
                   />
@@ -61,15 +63,15 @@ export function Footer() {
             </nav>
           </div>
 
-          <div>
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3 text-background/80">
+          <div className="min-w-0">
+            <h3 className="font-bold text-[11px] uppercase tracking-wider mb-2 text-background/80 md:mb-3 md:text-sm">
               <EditableText path="footer.contactTitle" value={footer.contactTitle} />
             </h3>
-            <div className="flex flex-col gap-2 text-sm text-background/60">
-              <p>
+            <div className="flex flex-col gap-1.5 text-xs leading-snug text-background/60 md:gap-2 md:text-sm">
+              <p className="break-words hyphens-auto">
                 <EditableText path="footer.addressLine1" value={footer.addressLine1} />
               </p>
-              <p>
+              <p className="break-words hyphens-auto">
                 <EditableText path="footer.addressLine2" value={footer.addressLine2} />
               </p>
               <EditableLink
@@ -77,14 +79,14 @@ export function Footer() {
                 textPath="footer.phone"
                 href={footer.phoneHref}
                 value={footer.phone}
-                className="hover:text-background transition-colors"
+                className="break-all hover:text-background transition-colors"
               />
               <EditableLink
                 hrefPath="footer.emailHref"
                 textPath="footer.email"
                 href={footer.emailHref}
                 value={footer.email}
-                className="hover:text-background transition-colors"
+                className="break-all hover:text-background transition-colors"
               />
             </div>
           </div>
