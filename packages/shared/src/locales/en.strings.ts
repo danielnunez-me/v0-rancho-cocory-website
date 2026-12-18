@@ -25,6 +25,7 @@ export const enDefaultStrings: LocaleStrings = {
       { label: "Home" },
       { label: "Activities" },
       { label: "Experiences" },
+      { label: "Affiliates" },
       { label: "Gallery" },
       { label: "FAQ" },
       { label: "Contact" },
@@ -139,6 +140,70 @@ export const enDefaultStrings: LocaleStrings = {
         description: "On-site venues with typical Dominican food and beverages.",
       },
     ],
+  },
+  partners: {
+    eyebrow: "Partners",
+    title: "Memberships and Tour Operators",
+    subtitle:
+      "Unlock exclusive benefits or manage group bookings with net rates.",
+    memberships: {
+      title: "Memberships",
+      description:
+        "Enjoy discounts, priority access, and a member ID with visit history.",
+      ctaPrimary: "Sign up",
+      ctaSecondary: "Log in",
+      benefits: [
+        {
+          id: "m-ben-1",
+          title: "Entry discount",
+          description: "Preferred day-pass rates all year.",
+        },
+        {
+          id: "m-ben-2",
+          title: "Priority access",
+          description: "Preferred entry in peak season and events.",
+        },
+        {
+          id: "m-ben-3",
+          title: "Member ID",
+          description: "QR code and visit history in your account.",
+        },
+        {
+          id: "m-ben-4",
+          title: "Guests",
+          description: "Up to 2 companions at a special rate.",
+        },
+      ],
+    },
+    tourOperators: {
+      title: "Tour Operators",
+      description:
+        "Net rates, clear commissions, and fast group bookings for your agency.",
+      ctaPrimary: "Register agency",
+      ctaSecondary: "Open portal",
+      benefits: [
+        {
+          id: "t-ben-1",
+          title: "Net rates",
+          description: "Clear, up-to-date agency pricing.",
+        },
+        {
+          id: "t-ben-2",
+          title: "Transparent commission",
+          description: "Agreed percentage visible in your portal.",
+        },
+        {
+          id: "t-ben-3",
+          title: "Fast group booking",
+          description: "Create groups and confirm availability in minutes.",
+        },
+        {
+          id: "t-ben-4",
+          title: "History and billing",
+          description: "Review bookings and amounts from the portal.",
+        },
+      ],
+    },
   },
   gallery: {
     eyebrow: "Our park",

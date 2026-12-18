@@ -10,6 +10,9 @@ export const LOCALE_PARAM = "lang"
 
 export const LOCALE_HEADER = "x-locale"
 
+/** Cookie + localStorage key for manual language override */
+export const LOCALE_COOKIE = "rc_locale"
+
 export const LOCALE_CONFIG_DOC = "_config"
 
 /** @deprecated Use getEnabledTranslationLocales() at runtime */

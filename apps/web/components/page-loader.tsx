@@ -3,17 +3,11 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useContent } from "@/components/content-provider"
 
-function getMp4FallbackUrl(videoUrl: string): string | null {
-  if (videoUrl.endsWith(".webm")) {
-    return videoUrl.replace(/\.webm$/, ".mp4")
-  }
-  return null
-}
+const MIN_VISIBLE_MS = 1300
 
 export function PageLoader() {
   const { content } = useContent()
   const { loader } = content
-  const videoRef = useRef<HTMLVideoElement>(null)
 
   const [isReturningVisit] = useState<boolean>(() => {
     if (typeof window === "undefined") return false
@@ -23,23 +17,35 @@ export function PageLoader() {
   const [isExiting, setIsExiting] = useState(false)
   const [progress, setProgress] = useState(0)
   const hasCompleted = useRef(false)
+  const startedAt = useRef<number>(0)
 
-  const exitDurationClass = isReturningVisit ? "duration-150" : "duration-1000"
-  const exitMs = isReturningVisit ? 150 : 1000
-  const mp4FallbackUrl = getMp4FallbackUrl(loader.videoUrl)
+  const exitDurationClass = isReturningVisit ? "duration-150" : "duration-700"
+  const exitMs = isReturningVisit ? 150 : 700
+  const minVisible = isReturningVisit ? 200 : MIN_VISIBLE_MS
 
   const completeLoading = useCallback(() => {
     if (hasCompleted.current) return
-    hasCompleted.current = true
 
-    setProgress(100)
-    sessionStorage.setItem("ranchoCocoryLoaderShown", "true")
+    const elapsed = performance.now() - startedAt.current
+    const wait = Math.max(0, minVisible - elapsed)
 
-    requestAnimationFrame(() => {
-      setIsExiting(true)
-      setTimeout(() => setIsVisible(false), exitMs)
-    })
-  }, [exitMs])
+    window.setTimeout(() => {
+      if (hasCompleted.current) return
+      hasCompleted.current = true
+
+      setProgress(100)
+      sessionStorage.setItem("ranchoCocoryLoaderShown", "true")
+
+      requestAnimationFrame(() => {
+        setIsExiting(true)
+        setTimeout(() => setIsVisible(false), exitMs)
+      })
+    }, wait)
+  }, [exitMs, minVisible])
+
+  useEffect(() => {
+    startedAt.current = performance.now()
+  }, [])
 
   useEffect(() => {
     if (!isVisible || hasCompleted.current) return
@@ -50,7 +56,7 @@ export function PageLoader() {
     const tick = (now: number) => {
       if (hasCompleted.current) return
       const elapsed = now - startTime
-      const simulated = 90 * (1 - Math.exp(-elapsed / 1800))
+      const simulated = 90 * (1 - Math.exp(-elapsed / 900))
       setProgress((prev) => Math.max(prev, Math.min(simulated, 90)))
       rafId = requestAnimationFrame(tick)
     }
@@ -69,20 +75,11 @@ export function PageLoader() {
     return () => window.removeEventListener("load", handleLoad)
   }, [completeLoading])
 
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-
-    video.muted = true
-    const playPromise = video.play()
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        // Autoplay may be blocked; loader still completes on window load.
-      })
-    }
-  }, [loader.videoUrl])
-
   if (!isVisible) return null
+
+  const src = loader.videoUrl.endsWith(".webm")
+    ? loader.videoUrl.replace(/\.webm$/, ".gif")
+    : loader.videoUrl
 
   return (
     <div
@@ -93,24 +90,17 @@ export function PageLoader() {
       }`}
     >
       <div className="flex w-full max-w-sm sm:max-w-md md:max-w-lg flex-col items-center gap-5 px-6">
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          controls={false}
-          disablePictureInPicture
-          controlsList="nodownload nofullscreen noremoteplayback"
-          className="block w-full h-auto object-contain bg-white border-0 outline-none shadow-none"
-          onError={completeLoading}
-        >
-          <source src={loader.videoUrl} type="video/webm" />
-          {mp4FallbackUrl ? (
-            <source src={mp4FallbackUrl} type="video/mp4" />
-          ) : null}
-        </video>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt=""
+          width={480}
+          height={677}
+          decoding="async"
+          fetchPriority="high"
+          className="block w-full h-auto object-contain bg-white"
+          onError={() => completeLoading()}
+        />
 
         <div className="w-40 sm:w-48 h-[2px] bg-sky-100 rounded-full overflow-hidden">
           <div

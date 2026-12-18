@@ -4,7 +4,14 @@ import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Image from "next/image"
 import { Info, Share2 } from "lucide-react"
-import { buildWhatsAppUrl, LOCALE_PARAM } from "@rancho-cocory/shared"
+import {
+  buildWhatsAppUrl,
+  filterActive,
+  isActiveRecord,
+  LOCALE_PARAM,
+  restoreAt,
+  softDeleteAt,
+} from "@rancho-cocory/shared"
 import type { Service } from "@rancho-cocory/shared"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,6 +34,7 @@ import {
   EditableText,
   ItemControls,
   ItemEditDialog,
+  useEditorMode,
 } from "@/components/editor/editor-mode"
 import { EditableSection } from "@/components/editor/editable-section"
 import { useContent } from "@/components/content-provider"
@@ -83,12 +91,14 @@ function ServiceCard({
   service,
   index,
   onDelete,
+  onRestore,
   forceOpen,
   onForceOpenHandled,
 }: {
   service: Service
   index: number
   onDelete: () => void
+  onRestore: () => void
   forceOpen?: boolean
   onForceOpenHandled?: () => void
 }) {
@@ -132,7 +142,9 @@ function ServiceCard({
   return (
     <>
       <Card
-        className="group overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-card cursor-pointer"
+        className={`group relative flex h-full flex-col gap-0 overflow-hidden border-0 bg-card py-0 shadow-lg transition-all duration-300 hover:shadow-xl cursor-pointer ${
+          !isActiveRecord(service) ? "ring-2 ring-amber-300/70" : ""
+        }`}
         onClick={() => setDetailOpen(true)}
         role="button"
         tabIndex={0}
@@ -144,48 +156,59 @@ function ServiceCard({
         }}
         aria-label={`Ver detalles de ${service.title}`}
       >
-        <div className="relative h-56 overflow-hidden">
-          <ItemControls
-            itemLabel={service.title}
-            onEdit={() => setEditOpen(true)}
-            onDelete={onDelete}
-          />
-          <Image
-            src={service.image}
-            alt={service.title}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div className="absolute top-3 right-3 bg-accent text-accent-foreground px-3 py-1 rounded-full text-sm font-bold shadow-md">
-            {service.priceLabel}
+        {/* Controls sit outside faded layer so Restaurar stays fully opaque */}
+        <ItemControls
+          itemLabel={service.title}
+          onEdit={() => setEditOpen(true)}
+          onDelete={onDelete}
+          onRestore={onRestore}
+          isDeleted={!isActiveRecord(service)}
+        />
+        <div
+          className={`flex h-full flex-col ${
+            !isActiveRecord(service) ? "opacity-55" : ""
+          }`}
+        >
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
+            <Image
+              src={service.image}
+              alt={service.title}
+              fill
+              sizes="(max-width: 640px) 100vw, 280px"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+            <div className="absolute top-3 right-3 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground shadow-md">
+              {service.priceLabel}
+            </div>
           </div>
+          <CardHeader className="gap-1.5 px-4 pt-4 pb-2">
+            <CardTitle className="line-clamp-2 min-h-[2.5rem] text-lg font-bold leading-snug text-foreground">
+              {service.title}
+            </CardTitle>
+            <CardDescription className="line-clamp-1 text-sm">
+              {service.priceLabel}
+              {service.priceDetail ? ` ${service.priceDetail}` : ""}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 px-4 pb-3">
+            <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
+              {service.description}
+            </p>
+          </CardContent>
+          <CardFooter className="mt-auto px-4 pb-4 pt-0">
+            <Button
+              className="w-full rounded-full font-bold"
+              onClick={(e) => {
+                e.stopPropagation()
+                setDetailOpen(true)
+              }}
+            >
+              <Info className="size-4" />
+              Mas informacion
+            </Button>
+          </CardFooter>
         </div>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg font-bold text-foreground">
-            {service.title}
-          </CardTitle>
-          <CardDescription className="text-sm">
-            {service.priceLabel} {service.priceDetail}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pb-2">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {service.description}
-          </p>
-        </CardContent>
-        <CardFooter>
-          <Button
-            className="w-full rounded-full font-bold"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDetailOpen(true)
-            }}
-          >
-            <Info className="size-4" />
-            Mas informacion
-          </Button>
-        </CardFooter>
       </Card>
 
       <ItemEditDialog
@@ -289,10 +312,14 @@ function ServiceCard({
 
 export function ServiceCards() {
   const { content, updateField } = useContent()
+  const { isEditorMode } = useEditorMode()
   const { services } = content
   const searchParams = useSearchParams()
   const [adding, setAdding] = useState(false)
   const [deepLinkId, setDeepLinkId] = useState<string | null>(null)
+  const visibleItems = isEditorMode
+    ? services.items
+    : filterActive(services.items)
 
   useEffect(() => {
     const activityId = searchParams.get("actividad")
@@ -331,10 +358,11 @@ export function ServiceCards() {
   }
 
   async function handleDelete(index: number) {
-    await updateField(
-      "services.items",
-      services.items.filter((_, i) => i !== index),
-    )
+    await updateField("services.items", softDeleteAt(services.items, index))
+  }
+
+  async function handleRestore(index: number) {
+    await updateField("services.items", restoreAt(services.items, index))
   }
 
   return (
@@ -342,10 +370,10 @@ export function ServiceCards() {
       sectionId="actividades"
       stylePath="services.style"
       style={services.style}
-      className="py-20 md:py-28 px-4"
+      className="px-4 py-12 md:py-16"
     >
       <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-14">
+        <div className="mb-8 text-center md:mb-10">
           <p className="text-sm font-bold uppercase tracking-widest text-primary mb-2">
             <EditableText path="services.eyebrow" value={services.eyebrow} />
           </p>
@@ -365,18 +393,22 @@ export function ServiceCards() {
           />
         </div>
 
-        <div className="grid gap-6 justify-center [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))] max-w-5xl mx-auto">
-          {services.items.map((service, index) => (
-            <div key={service.id} className="w-full max-w-xs mx-auto">
-            <ServiceCard
-              service={service}
-              index={index}
-              onDelete={() => void handleDelete(index)}
-              forceOpen={deepLinkId === service.id}
-              onForceOpenHandled={() => setDeepLinkId(null)}
-            />
-            </div>
-          ))}
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 sm:justify-items-stretch">
+          {visibleItems.map((service) => {
+            const index = services.items.findIndex((item) => item.id === service.id)
+            return (
+              <div key={service.id} className="mx-auto h-full w-full max-w-sm sm:mx-0 sm:max-w-none">
+                <ServiceCard
+                  service={service}
+                  index={index}
+                  onDelete={() => void handleDelete(index)}
+                  onRestore={() => void handleRestore(index)}
+                  forceOpen={deepLinkId === service.id}
+                  onForceOpenHandled={() => setDeepLinkId(null)}
+                />
+              </div>
+            )
+          })}
         </div>
       </div>
 

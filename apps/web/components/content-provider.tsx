@@ -64,6 +64,24 @@ export function ContentProvider({
     void refreshContent()
   }, [refreshContent])
 
+  // Pick up admin soft-delete/restore (and other CMS edits) when returning to the tab.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        void refreshContent()
+      }
+    }
+    function onFocus() {
+      void refreshContent()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener("focus", onFocus)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible)
+      window.removeEventListener("focus", onFocus)
+    }
+  }, [refreshContent])
+
   const updateField = useCallback(
     async (path: string, value: unknown) => {
       try {

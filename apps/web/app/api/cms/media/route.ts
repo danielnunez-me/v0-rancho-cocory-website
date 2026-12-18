@@ -3,21 +3,30 @@ import { cookies } from "next/headers"
 import {
   deleteMediaFromUrl,
   getPageContent,
+  getSessionUser,
+  restoreMediaFromUrl,
   SESSION_COOKIE,
+  STAFF_ROLES,
   updatePageContent,
   uploadMedia,
-  validateSession,
 } from "@rancho-cocory/cms-server"
 import type { MediaAsset } from "@rancho-cocory/shared"
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const MAX_FILE_SIZE = 25 * 1024 * 1024
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/webm",
+]
 
 async function requireAuth() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
-  const isAuthed = await validateSession(token)
-  if (!isAuthed) return null
+  const user = await getSessionUser(token)
+  if (!user || !STAFF_ROLES.includes(user.role)) return null
   return true
 }
 
@@ -51,6 +60,7 @@ export async function POST(request: Request) {
       url,
       name: file.name,
       createdAt: new Date().toISOString(),
+      deletedAt: null,
     }
 
     const updated = await updatePageContent("mediaLibrary", [
@@ -85,18 +95,57 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Asset not found" }, { status: 404 })
     }
 
-    if (asset.url.includes("storage.googleapis.com")) {
+    if (
+      asset.url.includes("storage.googleapis.com") ||
+      asset.url.startsWith("/uploads/") ||
+      asset.url.includes("/uploads/")
+    ) {
       await deleteMediaFromUrl(asset.url)
     }
 
+    const deletedAt = new Date().toISOString()
     const updated = await updatePageContent(
       "mediaLibrary",
-      content.mediaLibrary.filter((item) => item.id !== assetId),
+      content.mediaLibrary.map((item) =>
+        item.id === assetId ? { ...item, deletedAt } : item,
+      ),
     )
 
     return NextResponse.json({ content: updated })
   } catch (error) {
     console.error("Media delete failed:", error)
     return NextResponse.json({ error: "Delete failed" }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!(await requireAuth())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  try {
+    const body = await request.json()
+    if (body.action !== "restore" || !body.id) {
+      return NextResponse.json({ error: "Invalid restore request" }, { status: 400 })
+    }
+
+    const content = await getPageContent()
+    const asset = content.mediaLibrary.find((item) => item.id === body.id)
+    if (!asset) {
+      return NextResponse.json({ error: "Asset not found" }, { status: 404 })
+    }
+
+    await restoreMediaFromUrl(asset.url)
+    const updated = await updatePageContent(
+      "mediaLibrary",
+      content.mediaLibrary.map((item) =>
+        item.id === body.id ? { ...item, deletedAt: null } : item,
+      ),
+    )
+
+    return NextResponse.json({ content: updated })
+  } catch (error) {
+    console.error("Media restore failed:", error)
+    return NextResponse.json({ error: "Restore failed" }, { status: 500 })
   }
 }

@@ -15,8 +15,10 @@ export const loaderSchema = z.object({
 })
 
 export const navLinkSchema = z.object({
+  id: z.string().optional(),
   label: z.string(),
   href: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const navbarSchema = z.object({
@@ -55,6 +57,7 @@ export const serviceSchema = z.object({
   description: z.string(),
   includes: z.array(z.string()),
   whatsappMessage: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const servicesSectionSchema = z.object({
@@ -70,6 +73,7 @@ export const experienceSchema = z.object({
   icon: z.string(),
   title: z.string(),
   description: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const experiencesSectionSchema = z.object({
@@ -98,6 +102,7 @@ export const gallerySectionSchema = z.object({
   profileImage: z.string(),
   instagramUrl: z.string(),
   followLabel: z.string(),
+  elfsightEnabled: z.boolean().default(true),
   elfsightAppId: z.string(),
   style: sectionStyleSchema.optional(),
   fallbackPosts: z.array(galleryFallbackPostSchema),
@@ -109,18 +114,30 @@ export const googleReviewSchema = z.object({
   rating: z.number(),
   text: z.string(),
   relativeTime: z.string(),
+  /** ISO timestamp from Google (legacy `time` or Places New `publishTime`). */
+  publishTime: z.string().optional(),
   profilePhotoUrl: z.string().optional(),
   reviewUrl: z.string().optional(),
 })
 
+/** Hard floor for public Google reviews (admin minRating cannot go below this). */
+export const GOOGLE_REVIEWS_MIN_RATING = 3.5
+
 export const testimonialsSectionSchema = z.object({
   eyebrow: z.string(),
   title: z.string(),
+  enabled: z.boolean().default(true),
   googlePlaceId: z.string(),
+  /** Optional CMS override; falls back to GOOGLE_PLACES_API_KEY env. Never sent to public clients. */
+  googleApiKey: z.string().optional().default(""),
   googleReviewsUrl: z.string(),
   viewAllLabel: z.string(),
-  minRating: z.number(),
-  maxReviews: z.number(),
+  minRating: z.number().default(GOOGLE_REVIEWS_MIN_RATING),
+  maxReviews: z.number().default(6),
+  /** Server cache TTL for Places API responses (hours). */
+  cacheTtlHours: z.number().default(6),
+  /** Browser polling interval to pick up new cached reviews (minutes). */
+  clientRefreshMinutes: z.number().default(30),
   displayRating: z.number().optional(),
   ratingSummary: z.string().optional(),
   fallbackReviews: z.array(googleReviewSchema),
@@ -131,6 +148,7 @@ export const faqItemSchema = z.object({
   id: z.string(),
   question: z.string(),
   answer: z.string(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const faqSectionSchema = z.object({
@@ -146,6 +164,7 @@ export const contactInfoSchema = z.object({
   label: z.string(),
   value: z.string(),
   href: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const socialLinkSchema = z.object({
@@ -159,6 +178,7 @@ export const socialLinkSchema = z.object({
     "tiktok",
     "tripadvisor",
   ]),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const contactSectionSchema = z.object({
@@ -188,6 +208,32 @@ export const footerSchema = z.object({
   navLinks: z.array(navLinkSchema),
 })
 
+export const partnersBenefitSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  deletedAt: z.string().nullable().optional(),
+})
+
+export const partnersCardSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  ctaPrimary: z.string(),
+  ctaPrimaryHref: z.string(),
+  ctaSecondary: z.string(),
+  ctaSecondaryHref: z.string(),
+  benefits: z.array(partnersBenefitSchema).default([]),
+})
+
+export const partnersSectionSchema = z.object({
+  eyebrow: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  style: sectionStyleSchema.optional(),
+  memberships: partnersCardSchema,
+  tourOperators: partnersCardSchema,
+})
+
 export const siteBrandingSchema = z.object({
   logoUrl: z.string(),
   faviconUrl: z.string(),
@@ -215,6 +261,7 @@ export const mediaAssetSchema = z.object({
   url: z.string(),
   name: z.string(),
   createdAt: z.string().optional(),
+  deletedAt: z.string().nullable().optional(),
 })
 
 export const legalDocumentSchema = z.object({
@@ -240,6 +287,7 @@ export const pageContentSchema = z.object({
   hero: heroSchema,
   services: servicesSectionSchema,
   experiences: experiencesSectionSchema,
+  partners: partnersSectionSchema,
   gallery: gallerySectionSchema,
   testimonials: testimonialsSectionSchema,
   faq: faqSectionSchema,
@@ -266,6 +314,9 @@ export type ContactInfo = z.infer<typeof contactInfoSchema>
 export type SocialLink = z.infer<typeof socialLinkSchema>
 export type ContactSection = z.infer<typeof contactSectionSchema>
 export type Footer = z.infer<typeof footerSchema>
+export type PartnersBenefit = z.infer<typeof partnersBenefitSchema>
+export type PartnersCard = z.infer<typeof partnersCardSchema>
+export type PartnersSection = z.infer<typeof partnersSectionSchema>
 export type SiteBranding = z.infer<typeof siteBrandingSchema>
 export type SiteSeo = z.infer<typeof siteSeoSchema>
 export type WhatsappConfig = z.infer<typeof whatsappSchema>

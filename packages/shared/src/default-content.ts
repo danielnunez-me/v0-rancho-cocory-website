@@ -14,7 +14,7 @@ const defaultMediaUrls = [
   "/images/gallery-1.jpg",
   "/images/gallery-3.jpg",
   "/images/logo.png",
-  "/loader-video.webm",
+  "/loader-video.gif",
 ]
 
 export const defaultPageContent: PageContent = {
@@ -25,7 +25,7 @@ export const defaultPageContent: PageContent = {
     background: "#ffffff",
   },
   loader: {
-    videoUrl: "/loader-video.webm",
+    videoUrl: "/loader-video.gif",
     loadingText: "Cargando...",
     progressGradientStart: "#7dd3fc",
     progressGradientEnd: "#38bdf8",
@@ -101,12 +101,13 @@ export const defaultPageContent: PageContent = {
     whatsappHref: buildWhatsAppUrl(WHATSAPP_PHONE, WHATSAPP_MESSAGE),
     reserveLabel: "Reservar ahora",
     navLinks: [
-      { label: "Inicio", href: "#inicio" },
-      { label: "Actividades", href: "#actividades" },
-      { label: "Experiencias", href: "#experiencias" },
-      { label: "Galeria", href: "#galeria" },
-      { label: "FAQ", href: "#faq" },
-      { label: "Contacto", href: "#contacto" },
+      { id: "nav-inicio", label: "Inicio", href: "#inicio" },
+      { id: "nav-actividades", label: "Actividades", href: "#actividades" },
+      { id: "nav-experiencias", label: "Experiencias", href: "#experiencias" },
+      { id: "nav-aliados", label: "Afiliados", href: "#aliados" },
+      { id: "nav-galeria", label: "Galeria", href: "#galeria" },
+      { id: "nav-faq", label: "FAQ", href: "#faq" },
+      { id: "nav-contacto", label: "Contacto", href: "#contacto" },
     ],
   },
   hero: {
@@ -246,6 +247,74 @@ export const defaultPageContent: PageContent = {
       },
     ],
   },
+  partners: {
+    eyebrow: "Aliados",
+    title: "Membresías y Tour Operadores",
+    subtitle:
+      "Accede a beneficios exclusivos o gestiona reservas grupales con tarifas netas.",
+    memberships: {
+      title: "Membresías",
+      description:
+        "Disfruta descuentos, acceso prioritario e ID de miembro con historial de visitas.",
+      ctaPrimary: "Registrarme",
+      ctaPrimaryHref: "/mi-cuenta/registro",
+      ctaSecondary: "Iniciar sesión",
+      ctaSecondaryHref: "/mi-cuenta",
+      benefits: [
+        {
+          id: "m-ben-1",
+          title: "Descuento en entrada",
+          description: "Tarifa preferencial todo el año en pasadía.",
+        },
+        {
+          id: "m-ben-2",
+          title: "Acceso prioritario",
+          description: "Ingreso preferente en temporada alta y eventos.",
+        },
+        {
+          id: "m-ben-3",
+          title: "ID de miembro",
+          description: "Código QR e historial de visitas en tu cuenta.",
+        },
+        {
+          id: "m-ben-4",
+          title: "Invitados",
+          description: "Hasta 2 acompañantes con tarifa especial.",
+        },
+      ],
+    },
+    tourOperators: {
+      title: "Tour Operadores",
+      description:
+        "Tarifas netas, comisiones transparentes y reservas grupales rápidas para tu agencia.",
+      ctaPrimary: "Registrar agencia",
+      ctaPrimaryHref: "/portal/registro",
+      ctaSecondary: "Acceder al portal",
+      ctaSecondaryHref: "/portal",
+      benefits: [
+        {
+          id: "t-ben-1",
+          title: "Tarifas netas",
+          description: "Precios de agencia claros y actualizados.",
+        },
+        {
+          id: "t-ben-2",
+          title: "Comisión transparente",
+          description: "Porcentaje acordado visible en tu portal.",
+        },
+        {
+          id: "t-ben-3",
+          title: "Reserva grupal rápida",
+          description: "Crea grupos y confirma disponibilidad en minutos.",
+        },
+        {
+          id: "t-ben-4",
+          title: "Historial y facturación",
+          description: "Consulta reservas y montos desde el portal.",
+        },
+      ],
+    },
+  },
   gallery: {
     eyebrow: "Nuestro parque",
     title: "Siguenos en Instagram",
@@ -257,6 +326,7 @@ export const defaultPageContent: PageContent = {
     profileImage: "/images/logo.png",
     instagramUrl: "https://instagram.com/ranchococory",
     followLabel: "Seguir en Instagram",
+    elfsightEnabled: true,
     elfsightAppId: "3f9c7761-e0fc-4572-951e-7561e3f31ded",
     fallbackPosts: [
       {
@@ -307,12 +377,17 @@ export const defaultPageContent: PageContent = {
     eyebrow: "Nuestros visitantes",
     title: "Lo que dicen de nosotros",
     style: {},
+    enabled: true,
     googlePlaceId: "ChIJ6eHmZkhIqowRNY9WuTsX2289",
+    googleApiKey: "",
     googleReviewsUrl:
       "https://www.google.com/maps/place/?q=place_id:ChIJ6eHmZkhIqowRNY9WuTsX2289",
     viewAllLabel: "Ver todas las resenas en Google",
-    minRating: 3,
+    minRating: 3.5,
     maxReviews: 6,
+    cacheTtlHours: 6,
+    clientRefreshMinutes: 30,
+    // Leave unset so the live Google Places rating/count win on the public site.
     fallbackReviews: [
       {
         id: "fallback-review-1",
@@ -327,6 +402,27 @@ export const defaultPageContent: PageContent = {
         rating: 5,
         text: "Nos encanto la experiencia del buggy y las areas verdes. Muy recomendado para turistas y locales.",
         relativeTime: "hace 3 meses",
+      },
+      {
+        id: "fallback-review-3",
+        authorName: "Ana P.",
+        rating: 4,
+        text: "Muy buen ambiente y actividades variadas. Ideal para un dia fuera de la ciudad con amigos.",
+        relativeTime: "hace 1 mes",
+      },
+      {
+        id: "fallback-review-4",
+        authorName: "Luis G.",
+        rating: 3.5,
+        text: "Buena experiencia en general. Las areas verdes son amplias y el paintball estuvo divertido.",
+        relativeTime: "hace 5 semanas",
+      },
+      {
+        id: "fallback-review-low",
+        authorName: "Filtro Demo",
+        rating: 2,
+        text: "Resena de prueba con rating bajo; no debe mostrarse en la vista publica (< 3.5).",
+        relativeTime: "hace 1 semana",
       },
     ],
   },

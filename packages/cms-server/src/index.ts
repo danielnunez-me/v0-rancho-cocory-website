@@ -1,17 +1,27 @@
 export {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
+  STAFF_ROLES,
+  PORTAL_ROLES,
+  authenticateUser,
   createSession,
   deleteSession,
   getAdminPasswordHash,
+  getSessionUser,
+  hashPassword,
   isValidEditKey,
+  requireStaff,
   validateSession,
   verifyPassword,
+  verifyPasswordAgainstHash,
+  type SessionUser,
 } from "./auth"
 export { getCached, getCacheMeta, isCacheFresh, setCache } from "./cache"
 export {
   ensurePageContentInitialized,
   getPageContent,
+  getPublicPageContent,
+  replacePageContent,
   seedPageContent,
   updatePageContent,
 } from "./content"
@@ -25,12 +35,28 @@ export {
   getLocalizedPageContent,
   updateLocaleTranslation,
 } from "./translations"
-export { fetchGoogleReviews } from "./google-reviews"
+export {
+  fetchGoogleReviews,
+  filterReviewsByMinRating,
+  filterReviewsWithText,
+  preferRecentReviews,
+  selectPublicReviews,
+  TARGET_PUBLIC_REVIEWS,
+} from "./google-reviews"
 export { fetchInstagramFeed } from "./instagram"
 export {
-  getDb,
-  getFirebaseApp,
-  getStorageBucketName,
-  isFirebaseConfigured,
-} from "./firebase"
-export { deleteMediaFromUrl, uploadMedia } from "./storage"
+  getPrisma,
+  isDatabaseConfigured,
+  PrismaClient,
+  type Prisma,
+} from "./db"
+export {
+  deleteMediaFromUrl,
+  listLocalMediaFiles,
+  resolveLocalUploadPath,
+  restoreMediaFromUrl,
+  syncLocalMediaToLibrary,
+  uploadMedia,
+  type LocalMediaItem,
+} from "./storage"
+export * from "./crm"

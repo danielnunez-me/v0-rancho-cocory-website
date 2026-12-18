@@ -38,7 +38,7 @@ export async function getPageContent(
     const { unstable_noStore } = await import("next/cache")
     unstable_noStore()
 
-    if (options?.editKey || locale === "es") {
+    if (options?.editKey) {
       const { getPageContent: loadContent } = await import(
         "@rancho-cocory/cms-server"
       )
@@ -130,7 +130,14 @@ export interface AuthStatus {
   hasValidEditKey: boolean
   isAuthenticated: boolean
   canEdit: boolean
+  dbSynced?: boolean
   firebaseSynced?: boolean
+  user?: {
+    id: string
+    email: string
+    name: string
+    role: string
+  } | null
 }
 
 export async function getAuthStatus(editKey?: string): Promise<AuthStatus> {
@@ -145,10 +152,13 @@ export async function getInstagramFeed(limit = 6): Promise<{
   return cmsFetch(`/instagram/feed?limit=${limit}`)
 }
 
-export async function getGoogleReviews(): Promise<
-  GoogleReviewsResponse & { source: string }
-> {
-  return cmsFetch("/google/reviews")
+export async function getGoogleReviews(options?: {
+  refresh?: boolean
+}): Promise<GoogleReviewsResponse & { source: string; minRating?: number }> {
+  const params = new URLSearchParams()
+  if (options?.refresh) params.set("refresh", "1")
+  const qs = params.toString()
+  return cmsFetch(`/google/reviews${qs ? `?${qs}` : ""}`)
 }
 
 export async function uploadMediaFile(file: File): Promise<{

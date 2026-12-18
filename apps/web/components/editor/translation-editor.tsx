@@ -36,6 +36,7 @@ const SECTIONS = [
   { id: "hero", label: "Hero" },
   { id: "services", label: "Actividades" },
   { id: "experiences", label: "Experiencias" },
+  { id: "partners", label: "Membresías" },
   { id: "gallery", label: "Galería" },
   { id: "testimonials", label: "Testimonios" },
   { id: "faq", label: "FAQ" },
@@ -609,6 +610,42 @@ export function TranslationEditor() {
                 }
               />
             </div>
+          ))}
+        </div>
+      )}
+
+      {activeSection === "partners" && (
+        <div className="space-y-3">
+          {(
+            [
+              ["partners.eyebrow", "Eyebrow"],
+              ["partners.title", "Título"],
+              ["partners.subtitle", "Subtítulo", true],
+              ["partners.memberships.title", "Membresías título"],
+              ["partners.memberships.description", "Membresías descripción", true],
+              ["partners.memberships.ctaPrimary", "Membresías CTA primario"],
+              ["partners.memberships.ctaSecondary", "Membresías CTA secundario"],
+              ["partners.tourOperators.title", "Operadores título"],
+              [
+                "partners.tourOperators.description",
+                "Operadores descripción",
+                true,
+              ],
+              ["partners.tourOperators.ctaPrimary", "Operadores CTA primario"],
+              [
+                "partners.tourOperators.ctaSecondary",
+                "Operadores CTA secundario",
+              ],
+            ] as const
+          ).map(([path, label, multiline]) => (
+            <TranslationField
+              key={path}
+              label={label}
+              spanishValue={String(getByPath(content, path) ?? "")}
+              englishValue={translatedAt(path)}
+              multiline={multiline}
+              onSave={(value) => saveField(path, value)}
+            />
           ))}
         </div>
       )}

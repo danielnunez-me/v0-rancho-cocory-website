@@ -2,25 +2,58 @@ import {
   defaultPageContent,
   mergeWithDefaults,
   pageContentSchema,
+  stripSoftDeletedContent,
   type PageContent,
 } from "@rancho-cocory/shared"
-import { FieldValue } from "firebase-admin/firestore"
-import { getDb } from "./firebase"
+import { getPrisma } from "./db"
 
-const PAGE_CONTENT_DOC = "main"
+const PAGE_CONTENT_ID = "main"
+const AFFILIATES_HREF = "#aliados"
+
+function ensureAffiliatesNavLink(content: PageContent): PageContent {
+  const links = content.navbar.navLinks
+  if (links.some((link) => link.href === AFFILIATES_HREF)) {
+    return content
+  }
+
+  const experienceIdx = links.findIndex((link) => link.href === "#experiencias")
+  const insertAt = experienceIdx >= 0 ? experienceIdx + 1 : Math.min(3, links.length)
+  const next = [...links]
+  next.splice(insertAt, 0, {
+    id: "nav-aliados",
+    label: "Afiliados",
+    href: AFFILIATES_HREF,
+  })
+
+  return {
+    ...content,
+    navbar: {
+      ...content.navbar,
+      navLinks: next,
+    },
+  }
+}
+
+function normalizeContent(data: unknown): PageContent {
+  const merged = pageContentSchema.parse(mergeWithDefaults(data))
+  return ensureAffiliatesNavLink(merged)
+}
 
 export async function getPageContent(): Promise<PageContent> {
-  const snapshot = await getDb()
-    .collection("pageContent")
-    .doc(PAGE_CONTENT_DOC)
-    .get()
+  const row = await getPrisma().pageContent.findUnique({
+    where: { id: PAGE_CONTENT_ID },
+  })
 
-  if (!snapshot.exists) {
+  if (!row) {
     throw new Error("Page content not found")
   }
 
-  const data = snapshot.data()?.data
-  return pageContentSchema.parse(mergeWithDefaults(data))
+  return normalizeContent(row.data)
+}
+
+/** Public site payload — soft-deleted CMS list items are hidden. */
+export async function getPublicPageContent(): Promise<PageContent> {
+  return stripSoftDeletedContent(await getPageContent())
 }
 
 export async function updatePageContent(
@@ -31,38 +64,49 @@ export async function updatePageContent(
   const updated = setByPath(current, path.split("."), value)
   const parsed = pageContentSchema.parse(updated)
 
-  await getDb().collection("pageContent").doc(PAGE_CONTENT_DOC).set(
-    {
-      data: parsed,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await getPrisma().pageContent.upsert({
+    where: { id: PAGE_CONTENT_ID },
+    create: { id: PAGE_CONTENT_ID, data: parsed },
+    update: { data: parsed },
+  })
+
+  return parsed
+}
+
+export async function replacePageContent(
+  content: PageContent,
+): Promise<PageContent> {
+  const parsed = pageContentSchema.parse(content)
+
+  await getPrisma().pageContent.upsert({
+    where: { id: PAGE_CONTENT_ID },
+    create: { id: PAGE_CONTENT_ID, data: parsed },
+    update: { data: parsed },
+  })
 
   return parsed
 }
 
 export async function seedPageContent(content: PageContent): Promise<void> {
-  const parsed = pageContentSchema.parse(content)
-
-  await getDb().collection("pageContent").doc(PAGE_CONTENT_DOC).set(
-    {
-      data: parsed,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await replacePageContent(content)
 }
 
 export async function ensurePageContentInitialized(): Promise<{
   seeded: boolean
 }> {
-  const snapshot = await getDb()
-    .collection("pageContent")
-    .doc(PAGE_CONTENT_DOC)
-    .get()
+  const existing = await getPrisma().pageContent.findUnique({
+    where: { id: PAGE_CONTENT_ID },
+  })
 
-  if (snapshot.exists) {
+  if (existing) {
+    const rawNav = (existing.data as { navbar?: { navLinks?: { href?: string }[] } })
+      ?.navbar?.navLinks
+    const needsAffiliates =
+      !Array.isArray(rawNav) ||
+      !rawNav.some((link) => link.href === AFFILIATES_HREF)
+    if (needsAffiliates) {
+      await replacePageContent(normalizeContent(existing.data))
+    }
     return { seeded: false }
   }
 
