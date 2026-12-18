@@ -35,7 +35,10 @@ export {
   getLocalizedPageContent,
   updateLocaleTranslation,
 } from "./translations"
-export { fetchGoogleReviews } from "./google-reviews"
+export {
+  fetchGoogleReviews,
+  filterReviewsByMinRating,
+} from "./google-reviews"
 export { fetchInstagramFeed } from "./instagram"
 export {
   getPrisma,

@@ -18,13 +18,14 @@ export function mergeWithDefaults(
   }
 
   const result: Record<string, unknown> = { ...defaults }
+  const keys = new Set([...Object.keys(defaults), ...Object.keys(data)])
 
-  for (const key of Object.keys(defaults)) {
+  for (const key of keys) {
     const defaultValue = defaults[key as keyof PageContent]
     const incoming = data[key]
 
     if (incoming === undefined) {
-      result[key] = defaultValue
+      if (key in defaults) result[key] = defaultValue
       continue
     }
 
@@ -35,6 +36,13 @@ export function mergeWithDefaults(
 
     if (isPlainObject(defaultValue) && isPlainObject(incoming)) {
       result[key] = mergeWithDefaults(incoming, defaultValue as PageContent)
+      continue
+    }
+
+    // Preserve CMS fields present in stored data even when defaults omit them
+    // (e.g. optional displayRating / ratingSummary).
+    if (!(key in defaults)) {
+      result[key] = incoming
       continue
     }
 

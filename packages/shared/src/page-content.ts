@@ -102,6 +102,7 @@ export const gallerySectionSchema = z.object({
   profileImage: z.string(),
   instagramUrl: z.string(),
   followLabel: z.string(),
+  elfsightEnabled: z.boolean().default(true),
   elfsightAppId: z.string(),
   style: sectionStyleSchema.optional(),
   fallbackPosts: z.array(galleryFallbackPostSchema),
@@ -117,14 +118,24 @@ export const googleReviewSchema = z.object({
   reviewUrl: z.string().optional(),
 })
 
+/** Hard floor for public Google reviews (admin minRating cannot go below this). */
+export const GOOGLE_REVIEWS_MIN_RATING = 3.5
+
 export const testimonialsSectionSchema = z.object({
   eyebrow: z.string(),
   title: z.string(),
+  enabled: z.boolean().default(true),
   googlePlaceId: z.string(),
+  /** Optional CMS override; falls back to GOOGLE_PLACES_API_KEY env. Never sent to public clients. */
+  googleApiKey: z.string().optional().default(""),
   googleReviewsUrl: z.string(),
   viewAllLabel: z.string(),
-  minRating: z.number(),
-  maxReviews: z.number(),
+  minRating: z.number().default(GOOGLE_REVIEWS_MIN_RATING),
+  maxReviews: z.number().default(6),
+  /** Server cache TTL for Places API responses (hours). */
+  cacheTtlHours: z.number().default(6),
+  /** Browser polling interval to pick up new cached reviews (minutes). */
+  clientRefreshMinutes: z.number().default(30),
   displayRating: z.number().optional(),
   ratingSummary: z.string().optional(),
   fallbackReviews: z.array(googleReviewSchema),

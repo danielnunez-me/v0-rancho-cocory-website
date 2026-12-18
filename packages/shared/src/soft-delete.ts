@@ -1,4 +1,7 @@
-import type { PageContent } from "./page-content"
+import {
+  GOOGLE_REVIEWS_MIN_RATING,
+  type PageContent,
+} from "./page-content"
 
 type SoftDeletable = { deletedAt?: string | null }
 
@@ -92,5 +95,21 @@ export function stripSoftDeletedContent(content: PageContent): PageContent {
         benefits: filterActive(content.partners.tourOperators.benefits ?? []),
       },
     },
+    // Never expose Places API key to anonymous/public clients.
+    // Also hide reviews below the public floor so fallbacks cannot leak low ratings.
+    testimonials: (() => {
+      const floor = Math.max(
+        GOOGLE_REVIEWS_MIN_RATING,
+        Number(content.testimonials.minRating) || GOOGLE_REVIEWS_MIN_RATING,
+      )
+      return {
+        ...content.testimonials,
+        googleApiKey: "",
+        minRating: floor,
+        fallbackReviews: (content.testimonials.fallbackReviews ?? []).filter(
+          (review) => Number(review.rating) >= floor,
+        ),
+      }
+    })(),
   }
 }

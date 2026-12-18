@@ -323,8 +323,10 @@ export function ContentPanel() {
               "priceDetail",
               "description",
               "image",
+              "whatsappMessage",
             ]}
             itemLabel="Servicio / actividad"
+            multilineFields={["description", "whatsappMessage"]}
           />
         )}
 
@@ -536,24 +538,31 @@ export function ContentPanel() {
               />
             ))}
             <p className="md:col-span-2 text-xs text-muted-foreground">
-              Los posts de galería / archivos se gestionan en la pestaña{" "}
-              <strong>Galería / Media</strong> (almacenamiento local).
+              Elfsight (activar / App ID) se gestiona en <strong>Widgets</strong>.
+              Archivos locales en <strong>Galería / Media</strong>.
             </p>
           </div>
         )}
 
         {section === "testimonials" && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {(
-              ["eyebrow", "title", "googleReviewsUrl", "viewAllLabel"] as const
-            ).map((field) => (
-              <Field
-                key={field}
-                label={field}
-                value={String(draft[field] ?? "")}
-                onChange={(v) => setDraft({ ...draft, [field]: v })}
-              />
-            ))}
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              API key, Place ID, activar/desactivar y caché se gestionan en la
+              pestaña <strong>Widgets</strong>. Aquí editas textos de la
+              sección.
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {(
+                ["eyebrow", "title", "googleReviewsUrl", "viewAllLabel"] as const
+              ).map((field) => (
+                <Field
+                  key={field}
+                  label={field}
+                  value={String(draft[field] ?? "")}
+                  onChange={(v) => setDraft({ ...draft, [field]: v })}
+                />
+              ))}
+            </div>
           </div>
         )}
 
@@ -991,7 +1000,11 @@ function SectionListForm({
             {itemFields.map((field) => (
               <Field
                 key={field}
-                label={field}
+                label={
+                  field === "whatsappMessage"
+                    ? "Mensaje WhatsApp (wa.me)"
+                    : field
+                }
                 value={String(item[field] ?? "")}
                 onChange={(v) => {
                   const items = [...draft.items]

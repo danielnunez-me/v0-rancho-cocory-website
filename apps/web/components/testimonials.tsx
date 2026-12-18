@@ -7,10 +7,19 @@ import { StarRating } from "@/components/ui/star-rating"
 import { EditableText } from "@/components/editor/editor-mode"
 import { EditableLink } from "@/components/editor/editable-link"
 import { EditableSection } from "@/components/editor/editable-section"
-import { buildGoogleMapsPlaceUrl } from "@rancho-cocory/shared"
+import {
+  buildGoogleMapsPlaceUrl,
+  GOOGLE_REVIEWS_MIN_RATING,
+} from "@rancho-cocory/shared"
 import type { GoogleReview } from "@rancho-cocory/shared"
 import { useContent } from "@/components/content-provider"
 import { useGoogleReviews } from "@/lib/hooks/use-google-reviews"
+
+function effectiveMinRating(configured?: number): number {
+  const value =
+    typeof configured === "number" ? configured : GOOGLE_REVIEWS_MIN_RATING
+  return Math.max(GOOGLE_REVIEWS_MIN_RATING, value)
+}
 
 function mergeReviews(
   apiReviews: GoogleReview[],
@@ -18,15 +27,17 @@ function mergeReviews(
   minRating: number,
   maxReviews: number,
 ): GoogleReview[] {
+  const floor = effectiveMinRating(minRating)
   const merged: GoogleReview[] = []
   const seen = new Set<string>()
 
   for (const review of [...apiReviews, ...fallbackReviews]) {
-    if (review.rating < minRating) continue
+    const rating = Number(review.rating)
+    if (!Number.isFinite(rating) || rating < floor) continue
     const key = review.id || `${review.authorName}-${review.text.slice(0, 40)}`
     if (seen.has(key)) continue
     seen.add(key)
-    merged.push(review)
+    merged.push({ ...review, rating })
     if (merged.length >= maxReviews) break
   }
 
@@ -67,21 +78,40 @@ function getInitials(name: string) {
 export function Testimonials() {
   const { content } = useContent()
   const { testimonials } = content
-  const { data, isLoading } = useGoogleReviews()
+  const enabled = testimonials.enabled !== false
+  const refreshMinutes = Math.max(1, testimonials.clientRefreshMinutes ?? 30)
+  const { data, isLoading } = useGoogleReviews({
+    enabled,
+    refreshIntervalMs: enabled ? refreshMinutes * 60 * 1000 : 0,
+  })
 
-  const apiRating = data.rating || 0
-  const reviewCount = data.userRatingCount || 0
-  const displayRating = testimonials.displayRating ?? apiRating
-  const ratingSummary =
-    testimonials.ratingSummary ||
-    `${displayRating.toFixed(1)} en Google Reviews${reviewCount > 0 ? ` (${reviewCount})` : ""}`
+  if (!enabled) {
+    return null
+  }
 
+  const minRating = effectiveMinRating(testimonials.minRating)
   const reviews = mergeReviews(
     data.reviews,
     testimonials.fallbackReviews,
-    testimonials.minRating,
+    minRating,
     testimonials.maxReviews,
   )
+
+  const apiRating = data.rating || 0
+  const reviewCount = data.userRatingCount || reviews.length
+  const fallbackAverage =
+    reviews.length > 0
+      ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
+        reviews.length
+      : 0
+  const displayRating =
+    testimonials.displayRating ??
+    (apiRating > 0 ? apiRating : fallbackAverage)
+  const ratingSummary =
+    testimonials.ratingSummary ||
+    `${displayRating.toFixed(1)} en Google Reviews${
+      reviewCount > 0 ? ` (${reviewCount})` : ""
+    }`
 
   const reviewsUrl =
     testimonials.googleReviewsUrl ||
@@ -108,7 +138,7 @@ export function Testimonials() {
           </h2>
           <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
             <GoogleLogo className="size-5" />
-            <StarRating rating={displayRating} sizeClass="size-5" />
+            <StarRating rating={displayRating || 0} sizeClass="size-5" />
             <span className="text-muted-foreground text-sm font-semibold">
               <EditableText
                 path="testimonials.ratingSummary"
@@ -169,8 +199,9 @@ export function Testimonials() {
           </div>
         ) : (
           <p className="text-center text-muted-foreground">
-            Las reseñas de Google se mostrarán cuando configures
-            GOOGLE_PLACES_API_KEY.
+            Las reseñas de Google (≥ {minRating}★) se mostrarán cuando
+            configures la API key en Admin → Widgets, o cuando haya fallbacks
+            válidos.
           </p>
         )}
 

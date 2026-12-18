@@ -326,6 +326,7 @@ export const defaultPageContent: PageContent = {
     profileImage: "/images/logo.png",
     instagramUrl: "https://instagram.com/ranchococory",
     followLabel: "Seguir en Instagram",
+    elfsightEnabled: true,
     elfsightAppId: "3f9c7761-e0fc-4572-951e-7561e3f31ded",
     fallbackPosts: [
       {
@@ -376,12 +377,18 @@ export const defaultPageContent: PageContent = {
     eyebrow: "Nuestros visitantes",
     title: "Lo que dicen de nosotros",
     style: {},
+    enabled: true,
     googlePlaceId: "ChIJ6eHmZkhIqowRNY9WuTsX2289",
+    googleApiKey: "",
     googleReviewsUrl:
       "https://www.google.com/maps/place/?q=place_id:ChIJ6eHmZkhIqowRNY9WuTsX2289",
     viewAllLabel: "Ver todas las resenas en Google",
-    minRating: 3,
+    minRating: 3.5,
     maxReviews: 6,
+    cacheTtlHours: 6,
+    clientRefreshMinutes: 30,
+    displayRating: 4.8,
+    ratingSummary: "4.8 en Google Reviews",
     fallbackReviews: [
       {
         id: "fallback-review-1",
@@ -396,6 +403,27 @@ export const defaultPageContent: PageContent = {
         rating: 5,
         text: "Nos encanto la experiencia del buggy y las areas verdes. Muy recomendado para turistas y locales.",
         relativeTime: "hace 3 meses",
+      },
+      {
+        id: "fallback-review-3",
+        authorName: "Ana P.",
+        rating: 4,
+        text: "Muy buen ambiente y actividades variadas. Ideal para un dia fuera de la ciudad con amigos.",
+        relativeTime: "hace 1 mes",
+      },
+      {
+        id: "fallback-review-4",
+        authorName: "Luis G.",
+        rating: 3.5,
+        text: "Buena experiencia en general. Las areas verdes son amplias y el paintball estuvo divertido.",
+        relativeTime: "hace 5 semanas",
+      },
+      {
+        id: "fallback-review-low",
+        authorName: "Filtro Demo",
+        rating: 2,
+        text: "Resena de prueba con rating bajo; no debe mostrarse en la vista publica (< 3.5).",
+        relativeTime: "hace 1 semana",
       },
     ],
   },

@@ -17,6 +17,7 @@ import {
 import { ContentPanel } from "@/components/admin/content-panel"
 import { MediaPanel } from "@/components/admin/media-panel"
 import { LegalPanel } from "@/components/admin/legal-panel"
+import { WidgetsPanel } from "@/components/admin/widgets-panel"
 import { TranslationEditor } from "@/components/editor/translation-editor"
 
 type StaffUser = {
@@ -30,6 +31,7 @@ type Tab =
   | "contenido"
   | "traducciones"
   | "legal"
+  | "widgets"
   | "crm"
   | "reservas"
   | "mensajes"
@@ -153,6 +155,7 @@ export default function AdminPage() {
     { id: "contenido", label: "Contenido" },
     { id: "traducciones", label: "Traducciones" },
     { id: "legal", label: "Términos y Políticas" },
+    { id: "widgets", label: "Widgets" },
     { id: "media", label: "Galería / Media" },
     { id: "crm", label: "CRM" },
     { id: "reservas", label: "Reservas" },
@@ -209,6 +212,7 @@ export default function AdminPage() {
         {tab === "contenido" && <ContentPanel />}
         {tab === "traducciones" && <TranslationEditor />}
         {tab === "legal" && <LegalPanel />}
+        {tab === "widgets" && <WidgetsPanel />}
         {tab === "media" && <MediaPanel />}
         {tab === "crm" && <CrmPanel />}
         {tab === "reservas" && <ReservationsPanel />}

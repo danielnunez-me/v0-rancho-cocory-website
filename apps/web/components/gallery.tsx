@@ -36,8 +36,11 @@ export function Gallery() {
   const { content } = useContent()
   const { gallery } = content
   const { isEditorMode } = useEditorMode()
+  const elfsightEnabled =
+    gallery.elfsightEnabled !== false && Boolean(gallery.elfsightAppId?.trim())
 
   useEffect(() => {
+    if (!elfsightEnabled) return
     const wrapper = document.getElementById("galeria-elfsight-root")
     if (!wrapper) return
 
@@ -52,7 +55,7 @@ export function Gallery() {
       observer.disconnect()
       window.clearInterval(interval)
     }
-  }, [gallery.elfsightAppId])
+  }, [elfsightEnabled, gallery.elfsightAppId])
 
   return (
     <EditableSection
@@ -61,7 +64,12 @@ export function Gallery() {
       style={gallery.style}
       className="px-4 py-12 md:py-16"
     >
-      <Script src="https://elfsightcdn.com/platform.js" strategy="lazyOnload" />
+      {elfsightEnabled && (
+        <Script
+          src="https://elfsightcdn.com/platform.js"
+          strategy="lazyOnload"
+        />
+      )}
 
       <div className="max-w-6xl mx-auto">
         <div className="mb-8 text-center md:mb-10">
@@ -117,15 +125,34 @@ export function Gallery() {
             />
           </div>
 
-          <div
-            id="galeria-elfsight-root"
-            className="elfsight-feed-wrapper w-full min-h-[320px] overflow-hidden"
-          >
+          {elfsightEnabled ? (
             <div
-              className={`elfsight-app-${gallery.elfsightAppId}`}
-              data-elfsight-app-lazy
-            />
-          </div>
+              id="galeria-elfsight-root"
+              className="elfsight-feed-wrapper w-full min-h-[320px] overflow-hidden"
+            >
+              <div
+                className={`elfsight-app-${gallery.elfsightAppId}`}
+                data-elfsight-app-lazy
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 p-3 md:grid-cols-3 md:gap-3 md:p-4">
+              {gallery.fallbackPosts.slice(0, 6).map((post) => (
+                <div
+                  key={post.id}
+                  className="relative aspect-square overflow-hidden rounded-xl bg-muted"
+                >
+                  <Image
+                    src={post.image}
+                    alt={post.alt}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 33vw"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="text-center mt-8">
@@ -151,7 +178,7 @@ export function Gallery() {
 
         {isEditorMode && (
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            Widget Elfsight ID:{" "}
+            Elfsight {elfsightEnabled ? "activo" : "desactivado"} · ID:{" "}
             <EditableText
               path="gallery.elfsightAppId"
               value={gallery.elfsightAppId}

@@ -152,10 +152,13 @@ export async function getInstagramFeed(limit = 6): Promise<{
   return cmsFetch(`/instagram/feed?limit=${limit}`)
 }
 
-export async function getGoogleReviews(): Promise<
-  GoogleReviewsResponse & { source: string }
-> {
-  return cmsFetch("/google/reviews")
+export async function getGoogleReviews(options?: {
+  refresh?: boolean
+}): Promise<GoogleReviewsResponse & { source: string; minRating?: number }> {
+  const params = new URLSearchParams()
+  if (options?.refresh) params.set("refresh", "1")
+  const qs = params.toString()
+  return cmsFetch(`/google/reviews${qs ? `?${qs}` : ""}`)
 }
 
 export async function uploadMediaFile(file: File): Promise<{
