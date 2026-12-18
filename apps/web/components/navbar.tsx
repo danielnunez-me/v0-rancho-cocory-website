@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import { Menu, X, MapPin, Phone, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,8 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { useContent } from "@/components/content-provider"
 import { useEditorMode } from "@/components/editor/editor-mode"
 import { filterActive, getUiStrings } from "@rancho-cocory/shared"
+
+const SCROLL_TRANSPARENT_AT = 12
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -27,12 +29,31 @@ export function Navbar() {
   const { navbar, branding, whatsapp } = content
   const ui = getUiStrings(locale)
   const [isOpen, setIsOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const navLinks = isEditorMode
     ? navbar.navLinks
     : filterActive(navbar.navLinks)
 
+  useEffect(() => {
+    const updateScroll = () => {
+      setIsScrolled(window.scrollY > SCROLL_TRANSPARENT_AT)
+    }
+    updateScroll()
+    window.addEventListener("scroll", updateScroll, { passive: true })
+    return () => window.removeEventListener("scroll", updateScroll)
+  }, [])
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-md border-b border-border/50">
+    <header
+      className={cn(
+        // Same behavior on desktop and small screens: slightly more
+        // transparent once scrolled, with blur so text stays readable.
+        "fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-300",
+        isScrolled
+          ? "border-border/30 bg-card/55 backdrop-blur-lg supports-[backdrop-filter]:bg-card/45"
+          : "border-border/50 bg-card/90 backdrop-blur-md",
+      )}
+    >
       <div className="hidden md:flex items-center justify-between px-6 py-1.5 bg-primary text-primary-foreground text-sm">
         <div className="flex items-center gap-4">
           <EditableLink
@@ -143,7 +164,14 @@ export function Navbar() {
           isOpen ? "max-h-[28rem] border-t border-border/50" : "max-h-0",
         )}
       >
-        <div className="flex flex-col gap-1 px-4 py-4 bg-card">
+        <div
+          className={cn(
+            "flex flex-col gap-1 px-4 py-4 transition-colors duration-300",
+            isScrolled
+              ? "bg-card/70 supports-[backdrop-filter]:bg-card/55"
+              : "bg-card/95",
+          )}
+        >
           {navLinks.map((link) => {
             const index = navbar.navLinks.findIndex(
               (row) =>
