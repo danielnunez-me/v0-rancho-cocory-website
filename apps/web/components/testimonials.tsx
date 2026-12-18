@@ -31,7 +31,12 @@ function mergeReviews(
   const merged: GoogleReview[] = []
   const seen = new Set<string>()
 
-  for (const review of [...apiReviews, ...fallbackReviews]) {
+  // Prefer live Google reviews. Only pad with CMS fallbacks when the API
+  // returned nothing (avoids mixing 5-year-old API hits with fake "hace 1 mes").
+  const source =
+    apiReviews.length > 0 ? apiReviews : fallbackReviews
+
+  for (const review of source) {
     const rating = Number(review.rating)
     if (!Number.isFinite(rating) || rating < floor) continue
     const key = review.id || `${review.authorName}-${review.text.slice(0, 40)}`
@@ -98,20 +103,27 @@ export function Testimonials() {
   )
 
   const apiRating = data.rating || 0
-  const reviewCount = data.userRatingCount || reviews.length
+  const hasLiveGoogleRating = apiRating > 0
+  const reviewCount = hasLiveGoogleRating
+    ? data.userRatingCount || 0
+    : reviews.length
   const fallbackAverage =
     reviews.length > 0
       ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
         reviews.length
       : 0
-  const displayRating =
-    testimonials.displayRating ??
-    (apiRating > 0 ? apiRating : fallbackAverage)
-  const ratingSummary =
-    testimonials.ratingSummary ||
-    `${displayRating.toFixed(1)} en Google Reviews${
-      reviewCount > 0 ? ` (${reviewCount})` : ""
-    }`
+  // Always prefer the live Google place rating over CMS overrides.
+  const displayRating = hasLiveGoogleRating
+    ? apiRating
+    : (testimonials.displayRating ?? fallbackAverage)
+  const ratingSummary = hasLiveGoogleRating
+    ? `${apiRating.toFixed(1)} en Google Reviews${
+        reviewCount > 0 ? ` (${reviewCount})` : ""
+      }`
+    : testimonials.ratingSummary ||
+      `${displayRating.toFixed(1)} en Google Reviews${
+        reviewCount > 0 ? ` (${reviewCount})` : ""
+      }`
 
   const reviewsUrl =
     testimonials.googleReviewsUrl ||
@@ -192,7 +204,9 @@ export function Testimonials() {
                 </div>
                 <StarRating rating={review.rating} sizeClass="size-4" />
                 <p className="text-sm text-muted-foreground leading-relaxed line-clamp-5">
-                  {review.text}
+                  {review.text?.trim()
+                    ? review.text
+                    : "Reseña en Google sin comentario escrito."}
                 </p>
               </article>
             ))}

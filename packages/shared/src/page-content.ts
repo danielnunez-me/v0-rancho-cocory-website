@@ -114,6 +114,8 @@ export const googleReviewSchema = z.object({
   rating: z.number(),
   text: z.string(),
   relativeTime: z.string(),
+  /** ISO timestamp from Google (legacy `time` or Places New `publishTime`). */
+  publishTime: z.string().optional(),
   profilePhotoUrl: z.string().optional(),
   reviewUrl: z.string().optional(),
 })

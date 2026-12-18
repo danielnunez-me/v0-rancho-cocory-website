@@ -387,8 +387,7 @@ export const defaultPageContent: PageContent = {
     maxReviews: 6,
     cacheTtlHours: 6,
     clientRefreshMinutes: 30,
-    displayRating: 4.8,
-    ratingSummary: "4.8 en Google Reviews",
+    // Leave unset so the live Google Places rating/count win on the public site.
     fallbackReviews: [
       {
         id: "fallback-review-1",

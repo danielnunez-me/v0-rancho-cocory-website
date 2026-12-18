@@ -248,9 +248,11 @@ export function WidgetsPanel() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Solo se muestran reseñas con rating ≥ {GOOGLE_REVIEWS_MIN_RATING}. El
-          cliente reconsulta el endpoint cada N minutos; el servidor revalida
-          Places cuando expira la caché.
+          Solo se muestran reseñas con rating ≥ {GOOGLE_REVIEWS_MIN_RATING}. Se
+          piden a Google ordenadas por más recientes (último año primero). El
+          promedio y el total de estrellas vienen del Place en vivo (no del
+          override CMS). El cliente reconsulta cada N minutos; el servidor
+          revalida cuando expira la caché.
         </p>
 
         <Button

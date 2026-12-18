@@ -38,6 +38,7 @@ export {
 export {
   fetchGoogleReviews,
   filterReviewsByMinRating,
+  preferRecentReviews,
 } from "./google-reviews"
 export { fetchInstagramFeed } from "./instagram"
 export {
